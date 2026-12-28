@@ -1,22 +1,31 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Pressable, View, useWindowDimensions } from 'react-native';
+import Constants from 'expo-constants';
 import { router, useFocusEffect } from 'expo-router';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { awake, blocks, dstr, getP, now } from '@/core/data';
 import { line } from '@/core/lines';
+import { disk } from '@/core/storage';
 import { Kamo } from './Kamo';
 import { T, useEnter } from './kit';
 import { openSheet } from './nav';
 import Scene, { type SceneMsg } from './Scene';
 import { useTheme } from './theme';
 
+/* If the phone's web engine brings the app down while the scene opens, the mark is still there at the next start:
+   Kamo is then a picture, and the scene is tried again after an app update or a week. */
+const MARK = 'kamo-scene', VER = String(Constants.expoConfig?.version || '');
+const fell = () => { const [v, t] = (disk.get(MARK) || '').split('|'); return v === VER && Date.now() - +t < 7 * 864e5; };
+let broken: boolean | null = null;
 /** Kamo on the compass of your day: drag to turn it, tap a block to open it, tap Kamo to hear something. */
 export function Compass({ day }: { day: string }) {
-  const c = useTheme(), { width, height } = useWindowDimensions(), [state, setState] = useState<'wait' | 'on' | 'flat'>('wait'), [here, setHere] = useState(true), [awakeApp, setApp] = useState(true);
+  const c = useTheme(), { width, height } = useWindowDimensions(), [state, setState] = useState<'wait' | 'on' | 'flat'>(() => ((broken ??= fell()) ? 'flat' : 'wait')), [here, setHere] = useState(true), [awakeApp, setApp] = useState(true);
   const n = useRef(0), [say, setSay] = useState(() => line(0)), enter = useEnter(FadeInDown.duration(260));
   const next = useCallback(() => setSay(line(++n.current)), []);
   useFocusEffect(useCallback(() => { setHere(true); return () => setHere(false); }, []));
-  useEffect(() => { const s = AppState.addEventListener('change', (a) => { setApp(a === 'active'); if (a === 'active') next(); }); return () => s.remove(); }, [next]);
+  const wait = state === 'wait';
+  useEffect(() => { if (wait) disk.set(MARK, `${VER}|${Date.now()}`); return () => { if (wait) disk.set(MARK, ''); }; }, [wait]);
+  useEffect(() => { const s = AppState.addEventListener('change', (a) => { setApp(a === 'active'); if (a !== 'active') disk.set(MARK, ''); if (a === 'active') next(); }); return () => s.remove(); }, [next]);
   const L = getP().life, today = day === dstr(), m = now(), [w, z] = awake(L) as [number, number], night = c.dark ? '#3a4260' : '#8b94ad', free = c.dark ? '#8a93ac' : '#c3c9d8';
   const list = blocks(day), first = list.find((b) => b.x && !b.x.done && (!today || b.end > m));
   const ring = [
@@ -31,7 +40,7 @@ export function Compass({ day }: { day: string }) {
   const H = Math.min(330, Math.max(230, height * 0.33), width * 0.86);
   return (
     <View style={{ marginHorizontal: -22 }}>
-      <Pressable onPress={next} accessibilityRole="button" accessibilityLabel={`Kamo says: ${say}`} accessibilityHint="Hear another" style={{ minHeight: 62, paddingHorizontal: 22, alignItems: 'center', justifyContent: 'flex-end' }}>
+      <Pressable onPress={next} accessibilityRole="button" accessibilityLabel={`Kamo says: ${say}`} accessibilityHint="Hear another" style={{ minHeight: 73, paddingHorizontal: 22, alignItems: 'center', justifyContent: 'flex-end' }}>
         <Animated.View key={say} entering={enter} style={{ maxWidth: 330 }}>
           <View style={{ backgroundColor: c.ink, borderRadius: 20, paddingHorizontal: 17, paddingVertical: 10 }}><T k="row" style={{ color: c.dark ? '#10131c' : '#fff', fontSize: 16, lineHeight: 22, textAlign: 'center' }}>{say}</T></View>
           <View style={{ alignSelf: 'center', marginLeft: 46, marginTop: -7, width: 14, height: 14, borderRadius: 3, backgroundColor: c.ink, transform: [{ rotate: '45deg' }] }} />
