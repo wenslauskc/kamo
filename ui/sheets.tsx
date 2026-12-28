@@ -1,10 +1,10 @@
 import { useRef, useState } from 'react';
-import { Share, View } from 'react-native';
+import { View } from 'react-native';
 import { router } from 'expo-router';
 import * as Clipboard from 'expo-clipboard';
-import { BookOpen, CalendarPlus, Camera, Check, ClipboardPaste, FileText, Frown, GraduationCap, Image as Img, Meh, Moon, Play, MessageCircle, Globe, Smartphone, SkipForward, Smile, Timer, Trash2, X, type LucideIcon } from 'lucide-react-native';
-import { addSub, change, commit, dstr, finish, getS, hm, level, light, myName, put, remove, replan, saveDay, saveExam, setProfile, spare, sub, toast, uid, useKamo, what, when } from '@/core/data';
-import { hasKey, model, MODELS, setKey, setModel, tryKey, why, type ModelKey } from '@/core/claude';
+import { BookOpen, CalendarPlus, Camera, Check, ClipboardPaste, FileText, Frown, GraduationCap, Image as Img, Meh, Moon, Play, SkipForward, Smile, Timer, Trash2, X, type LucideIcon } from 'lucide-react-native';
+import { addSub, change, commit, dstr, finish, getS, hm, light, myName, put, remove, replan, saveDay, saveExam, setProfile, spare, sub, toast, uid, useKamo, what, when } from '@/core/data';
+import { model, MODELS, setKey, report, setModel, tryKey, why, type ModelKey } from '@/core/claude';
 import { beginSession } from '@/core/focus';
 import { readPaper, type Read } from '@/core/teach';
 import { useQuit } from './hooks';
@@ -12,7 +12,7 @@ import { Btn, Choice, DateField, Dots, Field, Icon, Press, Row, Sheet, T, TimeFi
 import { Kamo } from './Kamo';
 import { closeSheet, openSheet, useSheet } from './nav';
 import { pickFile, pickPhotos, takePhoto, type Picked } from './pick';
-import { SITE, toSite } from './site';
+import { ready } from './ready';
 import { useTheme } from './theme';
 
 const DAYS: [number, string][] = [[1, 'M'], [2, 'T'], [3, 'W'], [4, 'T'], [5, 'F'], [6, 'S'], [0, 'S']];
@@ -24,6 +24,7 @@ export function Sheets() {
   if (name) last.current = { name, arg, n };
   const s = last.current, p = { key: s.name + s.n, open: !!name, a: s.arg || {} };
   switch (s.name) {
+    case 'report': return <ReportSheet {...p} />;
     case 'event': return <EventSheet {...p} />;
     case 'subject': return <SubjectSheet {...p} />;
     case 'exam': return <ExamSheet {...p} />;
@@ -123,7 +124,7 @@ function ExamSheet({ open, a }: P) {
     if (found) return;
     if (!files.length && !name.trim()) return setErr('Which subject is it?');
     if (!files.length && !date) return setErr('When is it?');
-    if (files.length && !hasKey()) return openSheet('key');
+    if (files.length && !got.current && !(await ready())) return;
     setErr('');
     let r = got.current;
     if (files.length && !r) {
@@ -201,29 +202,13 @@ function FeelSheet({ open, a }: P) {
   return <Sheet open={open} onClose={closeSheet} title="How did it go?" note="Hard subjects get more of your time."><Feel onPick={(n) => { closeSheet(); finish(a.d, a.id, n); }} /></Sheet>;
 }
 
-const LV: Record<string, string> = { primary: 'primary school', high: 'high school', diploma: 'diploma', uni: 'university' };
-const handOver = async (q: string) => { try { await Share.share({ message: `${q}\n\nI’m a ${LV[level()] || ''} student. Please explain it simply, one step at a time.` }); closeSheet(); } catch { toast('That didn’t open. Please try again.'); } };
-
 function NameSheet({ open }: P) {
   const [n, setN] = useState(myName()), save = () => { setProfile({ name: n.trim() }); commit(); buzz.good(); closeSheet(); };
   return <Sheet open={open} onClose={closeSheet} onSave={save} title="What should Kamo call you?"><View style={{ flexDirection: 'row' }}><Field accessibilityLabel="Your name" value={n} onChangeText={setN} placeholder="Your name" maxLength={24} autoCapitalize="words" autoComplete="given-name" returnKeyType="done" onSubmitEditing={save} /></View></Sheet>;
 }
 
-/** Asking starts with what needs no key. The key is only for answers inside Kamo. */
-function KeySheet(p: P) {
-  const c = useTheme(), [inside, setInside] = useState(false), q = p.a?.q as string | undefined;
-  if (inside || (!q && !SITE)) return <InsideSheet {...p} />;
-  return (
-    <Sheet open={p.open} onClose={closeSheet} title={q ? 'Where should Claude answer?' : 'Ways to ask'}>
-      <View>
-        {q ? <Row left={<MessageCircle size={22} color={c.ink} />} title="In the Claude app" note="Uses your own Claude account. Pick Claude from the list." onPress={() => handOver(q)} /> : null}
-        {SITE ? <Row left={<Globe size={22} color={c.ink} />} title="On the Kamo website" note="Opens here, with your own Claude account. No key." onPress={() => { closeSheet(); toSite(q); }} /> : null}
-        <Row left={<Smartphone size={22} color={c.ink} />} title="Here, inside Kamo" note="Needs a paid Claude key, set up once." onPress={() => setInside(true)} last />
-      </View>
-    </Sheet>
-  );
-}
-function InsideSheet({ open }: P) {
+/** Only for builds without Kamo's server. */
+function KeySheet({ open }: P) {
   const [k, setK] = useState(''), [m, setM] = useState<ModelKey>(model()), [busy, setBusy] = useState(false), [err, setErr] = useState('');
   const save = async () => {
     const key = k.trim();
@@ -235,7 +220,7 @@ function InsideSheet({ open }: P) {
     setKey(key); commit(); buzz.good(); closeSheet(); toast('Claude is connected');
   };
   return (
-    <Sheet open={open} onClose={closeSheet} onSave={busy ? undefined : save} saveLabel="Connect" title="Answers inside Kamo" note="The website borrows your claude.ai sign-in. An app can’t, so it needs a key of its own.">
+    <Sheet open={open} onClose={closeSheet} onSave={busy ? undefined : save} saveLabel="Connect" title="Connect Claude">
       <View style={{ gap: 6 }}>
         <T>1. Open platform.claude.com in your browser and sign up.</T>
         <T>2. Add a little credit. It is paid for as you use it, separate from a Claude subscription.</T>
@@ -248,6 +233,19 @@ function InsideSheet({ open }: P) {
       <Choice label="Which Claude?" options={Object.entries(MODELS).map(([v, x]) => [v as ModelKey, x.label])} value={m} onChange={setM} />
       {busy ? <Dots /> : err ? <Err>{err}</Err> : null}
       <T k="small">The key is stored encrypted on this phone and is only ever sent to Claude.</T>
+    </Sheet>
+  );
+}
+
+const WRONG: [string, string][] = [['wrong', 'It’s wrong'], ['harmful', 'Harmful or offensive'], ['other', 'Something else']];
+function ReportSheet({ open, a }: P) {
+  const [w, setW] = useState('wrong'), [n, setN] = useState(''), [busy, setBusy] = useState(false), [err, setErr] = useState('');
+  const send = async () => { setBusy(true); setErr(''); try { await report(a.text || '', w, n.trim()); buzz.good(); closeSheet(); toast('Thank you. Your report was sent.'); } catch (e) { setErr(why(e)); } setBusy(false); };
+  return (
+    <Sheet open={open} onClose={closeSheet} onSave={busy ? undefined : send} saveLabel="Send report" title="Report this answer" note="The answer is sent with your report, so it can be checked.">
+      <Choice label="What’s wrong with it?" options={WRONG} value={w} onChange={setW} />
+      <Field label="Anything to add?" value={n} onChangeText={setN} multiline maxLength={1000} placeholder="Leave empty if you like" />
+      {busy ? <Dots /> : err ? <Err>{err}</Err> : null}
     </Sheet>
   );
 }

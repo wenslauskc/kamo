@@ -1,0 +1,13 @@
+{
+  "name": "kamo-server",
+  "private": true,
+  "type": "module",
+  "scripts": { "deploy": "wrangler deploy", "dev": "wrangler dev", "test": "node test/run.js" },
+  "devDependencies": { "wrangler": "^4.0.0" },
+  "cloudflare": {
+    "bindings": {
+      "ANTHROPIC_API_KEY": { "description": "Your Claude API key from platform.claude.com. Only this server ever sees it." },
+      "REPORTS_PASSWORD": { "description": "A long password you choose. It opens /reports, where you read answers students flagged." }
+    }
+  }
+}

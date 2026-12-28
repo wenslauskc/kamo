@@ -7,7 +7,7 @@ const LIFE0: Life = { wake: 390, sleep: 1350, best: 'evening', len: 45, max: 120
 
 /** The saved record. Same shape as the website's, so one backup file works in both. */
 export interface Saved { profile: any; days: Record<string, any>; items: Record<string, any> }
-let S: Saved = { profile: { level: 'high', subject: 'any', wall: 'mist', u: 0 }, days: {}, items: {} };
+let S: Saved = { profile: { level: 'uni', subject: 'any', wall: 'mist', u: 0 }, days: {}, items: {} };
 let P: Plan = { life: LIFE0, fixed: [], subs: [], days: {}, exams: [] };
 
 export const useStore = create<{ v: number }>(() => ({ v: 0 }));
@@ -27,6 +27,11 @@ export function commit() {
   disk.set('kamo-data', JSON.stringify(S));
   useStore.setState((s) => ({ v: s.v + 1 }));
   watchers.forEach((f) => f());
+}
+/** Forget everything, as if Kamo was just installed. */
+export function wipe() {
+  S = { profile: { level: 'uni', subject: 'any', wall: 'mist', u: 0 }, days: {}, items: {} };
+  commit();
 }
 /** Read the current data in a component; it redraws when something changes. */
 export function useKamo() {
@@ -48,7 +53,8 @@ export const myName = () => String(S.profile.name || '').trim();
 /** Good morning, with their name when Kamo knows it. */
 export const greeting = (m = now()) => `${m < 240 ? 'Still up' : m < 720 ? 'Good morning' : m < 1080 ? 'Good afternoon' : 'Good evening'}${myName() ? `, ${myName()}` : ''}`;
 export const setProfile = (x: any) => { S.profile = { ...S.profile, ...x, u: Date.now() }; };
-export const level = () => S.profile.level as Level;
+/** Kamo is for college and university students; anything else in an old backup counts as university. */
+export const level = (): Level => (S.profile.level === 'diploma' ? 'diploma' : 'uni');
 export const wall = () => (S.profile.wall || 'mist') as Wall;
 
 function derive() {

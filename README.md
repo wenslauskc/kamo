@@ -1,17 +1,28 @@
 # Kamo
 
-A study partner that plans your study around your life. Four places: Today, Plan, Learn and Ask.
+A study partner for college and university students that plans your study around your life. Four places: Today, Plan, Learn and Ask.
 
-## Install on Android
+## How it fits together
 
-1. Open the [latest release](https://github.com/wenslauskc/kamo/releases/latest) on your phone and download `Kamo.apk`.
-2. Open it, and allow the install if Android asks.
+- **The app** (this folder) is built with Expo and React Native. Everything a student adds stays on their phone.
+- **The answer server** (`server`) holds the Claude key, shares questions out fairly and stops at a daily budget. The app asks it, and it asks Claude.
+- **The store kit** (`store`) has the Google Play listing, pictures and form answers.
+- `website` holds the web version.
 
-The timetable, timer and reminders work straight away. Lessons, answers and reading exam papers use your own Claude API key, which is stored encrypted on your phone and only ever sent to Claude.
+## Set up the answer server
 
-## Build it yourself
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/wenslauskc/kamo/tree/main/server)
+
+It asks for two secrets: your Claude API key, and a password you choose for reading reported answers. Never put either in this repository.
+
+## Build the app
 
     npm install
-    npx expo run:android
+    EXPO_PUBLIC_KAMO_SERVER=https://your-server.workers.dev npx expo run:android
 
-Built with Expo and React Native. The `website` folder holds the web version.
+Leave the address out and Kamo asks for a Claude key on the phone instead.
+
+## Checks
+
+    npm test
+    npm test --prefix server

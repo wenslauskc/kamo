@@ -2,7 +2,7 @@
   "expo": {
     "name": "Kamo",
     "slug": "kamo",
-    "version": "1.1.2",
+    "version": "1.2.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -15,8 +15,7 @@
       "allowBackup": false,
       "adaptiveIcon": { "backgroundColor": "#000000", "backgroundImage": "./assets/icon-back.png", "foregroundImage": "./assets/icon-front.png", "monochromeImage": "./assets/icon-mono.png" },
       "predictiveBackGestureEnabled": false,
-      "permissions": ["android.permission.USE_EXACT_ALARM"],
-      "blockedPermissions": ["android.permission.SYSTEM_ALERT_WINDOW", "android.permission.RECORD_AUDIO"]
+      "blockedPermissions": ["android.permission.SYSTEM_ALERT_WINDOW", "android.permission.RECORD_AUDIO", "android.permission.USE_BIOMETRIC", "android.permission.USE_FINGERPRINT"]
     },
     "web": { "bundler": "metro", "output": "single" },
     "plugins": [

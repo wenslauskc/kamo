@@ -1,15 +1,20 @@
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Alert, View } from 'react-native';
+import * as WebBrowser from 'expo-web-browser';
 import { router, useLocalSearchParams } from 'expo-router';
-import { ArrowLeft, Check, Download, Plus, Sunrise, Trash2, Upload, WandSparkles } from 'lucide-react-native';
+import { ArrowLeft, Check, Download, ExternalLink, Plus, Sunrise, Trash2, Upload, WandSparkles } from 'lucide-react-native';
 import { exportBackup, importBackup } from '@/core/backup';
-import { hasKey, model, MODELS, setKey, setModel, why, type ModelKey } from '@/core/claude';
-import { change, commit, hm, level, myName, pday, replan, setLife, setProfile, toast, useKamo } from '@/core/data';
+import { SERVER, model, MODELS, setKey, setModel, why, type ModelKey } from '@/core/claude';
+import { change, commit, hm, level, myName, pday, replan, setLife, setProfile, toast, useKamo, wipe } from '@/core/data';
+import { setChat } from '@/core/chat';
+import { disk } from '@/core/storage';
 import { remindMin, setRemind } from '@/core/remind';
 import { readWeek } from '@/core/teach';
 import type { Life, Wall } from '@/core/types';
 import { Bar, Btn, Choice, Field, Icon, Page, Press, Row, Swatch, T, TimeField } from '@/ui/kit';
 import { openSheet } from '@/ui/nav';
+import { stop } from '@/core/focus';
+import { ready } from '@/ui/ready';
 import { DN } from '@/ui/sheets';
 import { useTheme, WALLS } from '@/ui/theme';
 
@@ -19,7 +24,7 @@ export function WeekRows() {
   const { P } = useKamo(), l = P.fixed.filter((f) => !f.ex);
   return <View>{l.map((f, i) => <Row key={f.id} title={f.t} note={`${days(f)}, ${hm(f.start)} to ${hm(f.end)}`} last={i === l.length - 1} onPress={() => openSheet('event', { id: f.id })} />)}</View>;
 }
-const PARTS: Record<string, () => React.JSX.Element> = { day: Day, week: Week, subjects: Subjects, reminders: Reminders, claude: Claude, look: Look, backup: Backup };
+const PARTS: Record<string, () => React.JSX.Element> = { day: Day, week: Week, subjects: Subjects, reminders: Reminders, claude: Claude, look: Look, backup: Backup, privacy: Privacy };
 export default function Part() { const { part } = useLocalSearchParams<{ part: string }>(), C = PARTS[part] || Day; return <C />; }
 
 /** Early study only fits if the alarm does too. Offered, never changed quietly. */
@@ -45,7 +50,7 @@ function Day() {
 }
 function Week() {
   const { P } = useKamo(), [t, setT] = useState(''), [busy, setBusy] = useState(false);
-  const read = async () => { if (!t.trim()) return; if (!hasKey()) return openSheet('key'); setBusy(true); try { let n = 0; n = await readWeek(t); if (n) { replan(); commit(); setT(''); toast(`${n} added`); } else toast('I couldn’t find any times in that.'); } catch (e) { toast(why(e)); } setBusy(false); };
+  const read = async () => { if (!t.trim()) return; if (!(await ready())) return; setBusy(true); try { let n = 0; n = await readWeek(t); if (n) { replan(); commit(); setT(''); toast(`${n} added`); } else toast('I couldn’t find any times in that.'); } catch (e) { toast(why(e)); } setBusy(false); };
   return (
     <Page head={<Head t="week" right={<Icon icon={Plus} label="Add" onPress={() => openSheet('event')} />} />}>
       <T k="hero">My week</T><T mute style={{ marginTop: 6 }}>Kamo never plans study over these.</T>
@@ -98,7 +103,7 @@ export function NameField() {
   const [n, set] = useState(myName());
   return <Field label="What should Kamo call you?" value={n} onChangeText={(v) => { set(v); setProfile({ name: v.trim() }); commit(); }} placeholder="Your name" maxLength={24} autoCapitalize="words" autoComplete="given-name" returnKeyType="done" />;
 }
-export const LEVELS: [string, string][] = [['primary', 'Primary'], ['high', 'High school'], ['diploma', 'Diploma'], ['uni', 'University']];
+export const LEVELS: [string, string][] = [['diploma', 'Diploma'], ['uni', 'University']];
 function Backup() {
   const load = async () => { try { const n = await importBackup(); if (n != null) { toast(n ? `${n} things brought in` : 'You already have all of it'); } } catch { toast('That isn’t a Kamo backup.'); } };
   return (
@@ -107,6 +112,24 @@ function Backup() {
       <View style={{ marginTop: 18 }}>
         <Row title="Save a copy" note="kamo-backup.json" onPress={() => exportBackup().catch(() => toast('That didn’t save. Please try again.'))} right={<Icon icon={Upload} label="Save a copy" tone="plain" onPress={() => exportBackup().catch(() => toast('That didn’t save. Please try again.'))} />} />
         <Row title="Bring one in" note="Nothing you have is lost" onPress={load} last right={<Icon icon={Download} label="Bring a copy in" tone="plain" onPress={load} />} />
+      </View>
+    </Page>
+  );
+}
+function Privacy() {
+  const gone = () => { stop(); setKey(''); setChat([]); for (const k of ['kamo-agreed', 'kamo-id', 'kamo-model', 'kamo-focus']) disk.set(k, ''); router.dismissAll(); wipe(); router.replace('/welcome'); };
+  const sure = () => Alert.alert('Delete everything?', 'Your timetable, exams, lessons and conversations will be removed from this phone. This cannot be undone.', [{ text: 'Keep it', style: 'cancel' }, { text: 'Delete everything', style: 'destructive', onPress: gone }]);
+  return (
+    <Page head={<Head t="p" />}>
+      <T k="hero">Privacy</T>
+      <View style={{ marginTop: 16, gap: 14 }}>
+        <T>Your timetable, exams, lessons and conversations are kept on this phone. There is no account, no adverts and no tracking.</T>
+        <T>When you ask something, your question, any photo or file you add, and your timetable go to Claude, an AI made by Anthropic, to be answered.</T>
+        {SERVER ? <T>Reporting an answer sends that answer to the people who run Kamo.</T> : null}
+      </View>
+      <View style={{ marginTop: 22 }}>
+        {SERVER ? <Row title="Read the full policy" onPress={() => { WebBrowser.openBrowserAsync(SERVER + '/privacy').catch(() => toast('That didn’t open. Check your internet.')); }} right={<ExternalLink size={20} color="#6b7183" />} /> : null}
+        <Row title="Delete everything" note="Removes all of it from this phone" onPress={sure} right={<Trash2 size={20} color="#6b7183" />} last />
       </View>
     </Page>
   );

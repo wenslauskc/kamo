@@ -13,16 +13,28 @@ export type ModelKey = keyof typeof MODELS;
 export const model = (): ModelKey => { const m = disk.get('kamo-model') as ModelKey; return MODELS[m] ? m : 'best'; };
 export const setModel = (m: ModelKey) => disk.set('kamo-model', m);
 
+/** Kamo's own answer server. It holds the Claude key, so students need none. Set when building. */
+export const SERVER = (process.env.EXPO_PUBLIC_KAMO_SERVER || '').replace(/\/+$/, '');
+/** A random code for this phone, so the server can share questions out fairly. It says nothing about the student. */
+export const phoneId = () => {
+  let id = disk.get('kamo-id') || '';
+  if (!id) { id = 'kamo-'; while (id.length < 37) id += Math.floor(Math.random() * 36).toString(36); disk.set('kamo-id', id); }
+  return id;
+};
+
 let client: Anthropic | null = null;
-// The key is the student's own and lives only on their phone, so calling from the app is safe.
-const make = (apiKey: string) => new Anthropic({ apiKey, baseURL: process.env.EXPO_PUBLIC_CLAUDE_URL || undefined, dangerouslyAllowBrowser: true, maxRetries: 2 });
-export const hasKey = () => !!secret.get();
+// Without a server, the key is the student's own and lives only on their phone, so calling from the app is safe.
+const make = (apiKey: string) => new Anthropic({ apiKey, baseURL: SERVER || process.env.EXPO_PUBLIC_CLAUDE_URL || undefined, dangerouslyAllowBrowser: true, maxRetries: 2 });
+export const hasKey = () => !!SERVER || !!secret.get();
 export function setKey(k: string) { secret.set(k); client = null; }
 
 /** An error whose message can be shown to a student as it is. */
 export class Said extends Error { constructor(m: string, public code = '') { super(m); } }
 function explain(e: any): Error {
   if (e instanceof Said || e instanceof Anthropic.APIUserAbortError) return e;
+  // Kamo's server already words its errors for students.
+  const own = e instanceof Anthropic.APIError ? (e.error as any)?.error : null;
+  if (SERVER && own?.message && (String(own.type).startsWith('kamo_') || (e as any).status === 413)) return new Said(own.message, own.type);
   if (e instanceof Anthropic.AuthenticationError) return new Said('Claude did not accept your key. Check it under My life.', 'key');
   if (e instanceof Anthropic.PermissionDeniedError) return new Said('Your key can’t use that Claude. Pick another under My life.', 'key');
   if (e instanceof Anthropic.RateLimitError) return new Said('That’s a lot at once. Wait a minute, then try again.', 'busy');
@@ -40,7 +52,7 @@ interface Opts { files?: File[]; tools?: Tool[]; signal?: AbortSignal; onText?: 
 /** Ask Claude and read the answer as it is written. */
 export async function ask(input: string | { role: 'user' | 'assistant'; content: string }[], o: Opts = {}): Promise<{ text: string; cut: boolean }> {
   if (!hasKey()) throw new Said('Connect Claude first.', 'nokey');
-  client ??= make(secret.get());
+  client ??= make(SERVER ? phoneId() : secret.get());
   const messages: any[] = typeof input === 'string' ? [{ role: 'user', content: input }] : input.map((m) => ({ ...m }));
   if (o.files?.length) {
     const last = messages[messages.length - 1];
@@ -81,6 +93,16 @@ export async function askJson(q: string, o: Opts = {}) {
     const r = await ask(q + '\n\nReply with only the JSON, no other words.', o);
     try { return parse(r.text); } catch { if (n) throw new Said('The answer came back garbled. Please try again.'); }
   }
+}
+/** Send an answer that was wrong or harmful to the people who run Kamo. */
+export async function report(text: string, reason: string, note: string) {
+  const stop = new AbortController(), t = setTimeout(() => stop.abort(), 20000);
+  try {
+    const r = await fetch(SERVER + '/report', { method: 'POST', signal: stop.signal, headers: { 'content-type': 'application/json', 'x-api-key': phoneId() }, body: JSON.stringify({ text: text.slice(0, 12000), why: reason, note: note.slice(0, 1000) }) });
+    if (r.ok) return;
+    const j = await r.json().catch(() => null);
+    throw new Said(j?.error?.message || 'That did not send. Please try again.');
+  } catch (e) { throw e instanceof Said ? e : new Said('No connection. Check your internet, then try again.', 'offline'); } finally { clearTimeout(t); }
 }
 /** Empty when the key works. Reading a model's details costs nothing. */
 export async function tryKey(k: string) {

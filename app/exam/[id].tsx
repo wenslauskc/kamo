@@ -1,6 +1,7 @@
 import { View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import { ArrowLeft, FileText, Pencil, Trash2 } from 'lucide-react-native';
+import { ArrowLeft, FileText, Flag, Pencil, Trash2 } from 'lucide-react-native';
+import { SERVER } from '@/core/claude';
 import { change, dstr, dur, hm, left, pday, remove, replan, sub, tackle, useKamo } from '@/core/data';
 import { Bar, Btn, Icon, Page, Row, Swatch, T } from '@/ui/kit';
 import { openSheet } from '@/ui/nav';
@@ -12,7 +13,7 @@ export default function Exam() {
   if (!e) return <Page head={<Bar left={<Icon icon={ArrowLeft} label="Back" tone="plain" onPress={back} />} />}><T k="title">This exam was removed</T></Page>;
   const s = sub(e.sub), k = tackle(e), T0 = dstr(), runup = Object.keys(P.days).filter((d) => d >= T0 && d < e.date).reduce((a, d) => a + P.days[d].filter((x) => x.sub === e.sub && !x.done && !x.gone).length, 0);
   return (
-    <Page head={<Bar left={<Icon icon={ArrowLeft} label="Back" tone="plain" onPress={back} />} right={<><Icon icon={Pencil} label="Edit" tone="plain" onPress={() => openSheet('exam', { id })} /><Icon icon={Trash2} label="Delete" tone="plain" onPress={() => { back(); change('Exam removed', () => { remove(id); replan(); }); }} /></>} />}>
+    <Page head={<Bar left={<Icon icon={ArrowLeft} label="Back" tone="plain" onPress={back} />} right={<>{SERVER && (e.tips.length || e.parts.length) ? <Icon icon={Flag} label="Report this" tone="plain" onPress={() => openSheet('report', { text: JSON.stringify({ topics: e.topics, parts: e.parts, tips: e.tips }) })} /> : null}<Icon icon={Pencil} label="Edit" tone="plain" onPress={() => openSheet('exam', { id })} /><Icon icon={Trash2} label="Delete" tone="plain" onPress={() => { back(); change('Exam removed', () => { remove(id); replan(); }); }} /></>} />}>
       <T k="hero">{s.name}</T>
       <T mute style={{ marginTop: 6 }}>{e.date ? `${pday(e.date).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })} at ${hm(e.start)}, ${dur(e.dur)}` : 'No date yet'}</T>
       {e.date >= T0 ? <T k="head" style={{ marginTop: 14, color: c.blue }}>{left(e.date)}{left(e.date).endsWith('days') ? ' to go' : ''}{runup ? `, ${runup} session${runup > 1 ? 's' : ''} planned` : ''}</T> : null}

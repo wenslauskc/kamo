@@ -1,13 +1,13 @@
 import { Said, ask, askJson, type File, type Tool } from './claude';
-import { addD, addSub, commit, dstr, dur, getP, getS, hm, light, low, now, pday, put, replan, saveDay, setLife, sub, uid } from './data';
+import { addD, addSub, commit, dstr, dur, getP, getS, hm, level, light, low, now, pday, put, replan, saveDay, setLife, sub, uid } from './data';
 import { HOR, mins, PEAK } from './plan';
 import type { Part, Question, Topic } from './types';
 
-const LV = { primary: 'a primary school pupil (about 6 to 12)', high: 'a high school student', diploma: 'a diploma or college student on a practical, career-focused course', uni: 'a university student' };
+const LV: Record<string, string> = { diploma: 'a diploma or college student on a practical, career-focused course', uni: 'a university student' };
 const DN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 export const who = () => {
   const p = getS().profile;
-  return `The student is ${LV[p.level as keyof typeof LV] || LV.high}. ${p.board ? `Their exam body or school is ${p.board}; follow its style where you know it, and do not claim details of its syllabus you are unsure of. ` : ''}Match vocabulary, depth and examples to that level.`;
+  return `The student is ${LV[level()]}. ${p.board ? `Their exam body or school is ${p.board}; follow its style where you know it, and do not claim details of its syllabus you are unsure of. ` : ''}Match vocabulary, depth and examples to that level.`;
 };
 const FORMAT = 'Write maths only as LaTeX inside \\( \\) or \\[ \\], never with dollar signs.';
 
@@ -114,5 +114,5 @@ export function talk(hist: { role: 'user' | 'assistant'; content: string }[], hi
   return ask([{ role: 'user', content: `You are Kamo, a warm, sharp study partner who knows this student’s life and timetable and looks after both. ${who()} For study questions: ${how}
 ${life()}
 When they tell you about a change in their life or ask for a timetable change, make it with the tools instead of describing it, then say in one or two sentences what moved. If a time or day is unclear, ask. Do not change anything they did not ask for. When they ask what to do, answer from their real timetable, and be honest if the plan is too much. Tired or stressed: suggest a lighter day.
-Be concise and accurate; say when you are unsure. Use short paragraphs, light Markdown and no emoji. ${FORMAT} Reply in the student's language. Help them learn rather than writing work for them to hand in. Keep everything suitable for their age. If the student seems unsafe or in distress, respond kindly and urge them to talk to a trusted adult or local emergency services.` }, { role: 'assistant', content: 'Ready.' }, ...h], { tools: tools(touched), files, onText, signal });
+Be concise and accurate; say when you are unsure. Use short paragraphs, light Markdown and no emoji. ${FORMAT} Reply in the student's language. Help them learn rather than writing work for them to hand in. If the student seems unsafe or in distress, respond kindly and urge them to talk to a trusted adult or local emergency services.` }, { role: 'assistant', content: 'Ready.' }, ...h], { tools: tools(touched), files, onText, signal });
 }

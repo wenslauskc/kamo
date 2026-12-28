@@ -3,9 +3,9 @@ import { KeyboardAvoidingView, Platform, ScrollView, TextInput, View } from 'rea
 import { Image } from 'expo-image';
 import * as Clipboard from 'expo-clipboard';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ArrowUp, Camera, Copy, Image as Img, Lightbulb, SquarePen, Square, X } from 'lucide-react-native';
+import { ArrowUp, Camera, Copy, Flag, Image as Img, Lightbulb, SquarePen, Square, X } from 'lucide-react-native';
 import { setChat, useChat } from '@/core/chat';
-import { hasKey, why } from '@/core/claude';
+import { SERVER, why } from '@/core/claude';
 import { restore, snap, toast, useKamo } from '@/core/data';
 import { talk } from '@/core/teach';
 import { words } from '@/core/text';
@@ -13,7 +13,8 @@ import type { Msg } from '@/core/types';
 import { useKeyboard, useQuit } from '@/ui/hooks';
 import { Kamo } from '@/ui/Kamo';
 import { Bar, Dots, Icon, Row, T, buzz } from '@/ui/kit';
-import { SITE, toSite } from '@/ui/site';
+import { openSheet } from '@/ui/nav';
+import { ready } from '@/ui/ready';
 import { pickPhotos, takePhoto, type Picked } from '@/ui/pick';
 import { Md } from '@/ui/Rich';
 import { F, useTheme } from '@/ui/theme';
@@ -25,7 +26,7 @@ export default function Ask() {
   const send = async (q = t) => {
     const text = q.trim() || (pic ? 'Help me with this.' : '');
     if (!text || live != null) return;
-    if (!hasKey()) { setT(''); return toSite(text); }
+    if (!(await ready())) return;
     const p = pic, hist: Msg[] = [...useChat.getState().list, { role: 'user', content: text, pic: p?.uri }];
     setChat(hist); setT(''); setPic(null); setLive(''); stick.current = true;
     const before = snap(); let changed = false, seen = '';
@@ -43,9 +44,7 @@ export default function Ask() {
     if (changed) toast('Your plan was changed', () => restore(before));
   };
   useEffect(() => { if (stick.current) setTimeout(() => sc.current?.scrollToEnd({ animated: true }), 60); }, [list.length, live, up]);
-  // On the website, photos are added there, and it keeps a plan of its own.
-  const web = !hasKey() && !!SITE;
-  const s = P.subs[0]?.name, ideas = [web ? (s ? `Test me on ${s}, one question at a time.` : 'Help me make a study plan I can keep.') : 'I have a shift on Friday from 2 to 6. Move my study.', s ? `What should I focus on in ${s}?` : 'How should I start studying?', 'Explain something I find hard, one step at a time.'];
+  const s = P.subs[0]?.name, ideas = ['I have a shift on Friday from 2 to 6. Move my study.', s ? `What should I focus on in ${s}?` : 'How should I start studying?', 'Explain something I find hard, one step at a time.'];
   return (
     <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: c.bg, paddingTop: i.top }}>
       <Bar left={<View style={{ paddingLeft: 6 }}><T k="title">Ask</T></View>} right={<><Icon icon={Lightbulb} label={hints ? 'Hints only is on' : 'Give me hints, not answers'} tone="plain" on={hints} onPress={() => { useChat.setState({ hints: !hints }); toast(hints ? 'Full answers' : 'Hints only, so you work it out'); }} />{list.length ? <Icon icon={SquarePen} label="New chat" tone="plain" onPress={() => { const old = list; quit.stop(); setChat([]); toast('New chat', () => setChat(old)); }} /> : null}</>} />
@@ -54,9 +53,9 @@ export default function Ask() {
         {!list.length && live == null ? (
           <View>
             {up ? null : <View style={{ alignItems: 'center', marginTop: 4 }}><Kamo width={230} /></View>}
-            <T k="head" style={{ marginTop: 14 }}>{web ? 'What would you like to understand?' : 'A question, a photo of one, or a change to your week.'}</T>
-            {web ? <T mute style={{ marginTop: 6 }}>Kamo’s website opens to answer. Your question is copied, so just paste it.</T> : null}
+            <T k="head" style={{ marginTop: 14 }}>A question, a photo of one, or a change to your week.</T>
             <View style={{ marginTop: 6 }}>{ideas.map((q, n) => <Row key={q} title={q} last={n === 2} onPress={() => send(q)} />)}</View>
+            <T k="small" mute style={{ marginTop: 14 }}>Answered by AI, so check anything important.</T>
           </View>
         ) : null}
         {list.map((m, n) => m.role === 'user' ? (
@@ -65,15 +64,15 @@ export default function Ask() {
             <View style={{ backgroundColor: c.ink, borderRadius: 22, borderBottomRightRadius: 7, paddingHorizontal: 17, paddingVertical: 11 }}><T selectable style={{ color: c.dark ? '#10131c' : '#fff' }}>{m.content}</T></View>
           </View>
         ) : (
-          <View key={n}><Md>{m.content}</Md><View style={{ marginLeft: -12, marginTop: 2 }}><Icon icon={Copy} label="Copy" tone="plain" size={42} onPress={() => { Clipboard.setStringAsync(words(m.content)); toast('Copied'); }} /></View></View>
+          <View key={n}><Md>{m.content}</Md><View style={{ marginLeft: -12, marginTop: 2, flexDirection: 'row' }}><Icon icon={Copy} label="Copy" tone="plain" size={42} onPress={() => { Clipboard.setStringAsync(words(m.content)); toast('Copied'); }} />{SERVER ? <Icon icon={Flag} label="Report this answer" tone="plain" size={42} onPress={() => openSheet('report', { text: m.content })} /> : null}</View></View>
         ))}
         {live != null ? (live ? <Md busy>{live}</Md> : <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><Kamo pose="think" width={96} /><Dots color={c.mute} /></View>) : null}
       </ScrollView>
       <View style={{ paddingHorizontal: 14, paddingTop: 6, paddingBottom: up ? 10 : Math.max(i.bottom + 8, 14) + 74, maxWidth: 640, width: '100%', alignSelf: 'center', gap: 8 }}>
         {pic ? <View style={{ width: 82 }}><Image source={{ uri: pic.uri }} style={{ width: 76, height: 76, borderRadius: 16 }} contentFit="cover" /><View style={{ position: 'absolute', right: -8, top: -10 }}><Icon icon={X} label="Remove photo" tone="solid" size={34} onPress={() => setPic(null)} /></View></View> : null}
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', backgroundColor: c.dark ? c.sheet : '#f7f9fd', borderRadius: 28, padding: 5 }}>
-          {web ? <View style={{ width: 12 }} /> : <Icon icon={Camera} label="Take a photo" tone="plain" size={46} onPress={photo(takePhoto)} />}
-          {t || web ? null : <Icon icon={Img} label="Choose a photo" tone="plain" size={46} onPress={photo(() => pickPhotos())} />}
+          <Icon icon={Camera} label="Take a photo" tone="plain" size={46} onPress={photo(takePhoto)} />
+          {t ? null : <Icon icon={Img} label="Choose a photo" tone="plain" size={46} onPress={photo(() => pickPhotos())} />}
           <TextInput accessibilityLabel="Message" value={t} onChangeText={setT} placeholder="Message" placeholderTextColor={c.mute} multiline maxFontSizeMultiplier={1.35} onContentSizeChange={() => h((n) => n + 1)}
             style={[{ flex: 1, minHeight: 46, maxHeight: 140, paddingHorizontal: 6, paddingTop: 11, paddingBottom: 11, color: c.ink, fontFamily: F.r, fontSize: 17 }, Platform.OS === 'web' && ({ outlineStyle: 'none', height: 46 } as any)]} />
           {live != null ? <Icon icon={Square} label="Stop" tone="solid" size={46} onPress={quit.stop} /> : <Icon icon={ArrowUp} label="Send" tone="blue" size={46} disabled={!t.trim() && !pic} onPress={() => send()} />}

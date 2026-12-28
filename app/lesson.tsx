@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import * as Speech from 'expo-speech';
-import { ArrowLeft, Check, CircleHelp, RotateCcw, Square, Volume2, X } from 'lucide-react-native';
-import { hasKey, why } from '@/core/claude';
+import { ArrowLeft, Check, CircleHelp, Flag, RotateCcw, Square, Volume2, X } from 'lucide-react-native';
+import { SERVER, hasKey, why } from '@/core/claude';
 import { commit, record, toast, useKamo } from '@/core/data';
 import { findLesson, page, readyLesson, saveLesson } from '@/core/lesson';
 import { makeQuiz, teach } from '@/core/teach';
@@ -13,7 +13,7 @@ import { useQuit } from '@/ui/hooks';
 import { Kamo } from '@/ui/Kamo';
 import { Bar, Btn, Dots, Icon, Page, Press, T, buzz } from '@/ui/kit';
 import { openSheet, useSheet } from '@/ui/nav';
-import { SITE, toSite } from '@/ui/site';
+import { ready } from '@/ui/ready';
 import { Inline, Md } from '@/ui/Rich';
 import { F, useTheme } from '@/ui/theme';
 
@@ -23,8 +23,7 @@ export default function Lesson() {
   const [md, setMd] = useState(() => { const l = findLesson(t) || readyLesson(t); return l ? page(l) : ''; }), [busy, setBusy] = useState(false), [err, setErr] = useState(''), [talk, setTalk] = useState(false), [quiz, setQuiz] = useState<Question[] | null>(null), [making, setMaking] = useState(false);
   const own = P.subs.find((x) => x.id === s) || P.subs.find((x) => x.topics.includes(t)), waiting = useRef(false);
   const run = async () => {
-    if (!hasKey() && SITE) { toSite(`Teach me ${t}${own && own.name !== t ? `, for ${own.name}` : ''}.`); if (!md) router.back(); return; }
-    if (!hasKey()) { waiting.current = true; openSheet('key', { q: `Teach me ${t}${own && own.name !== t ? `, for ${own.name}` : ''}.` }); return; }
+    if (!(await ready())) { if (hasKey()) { if (!md) router.back(); } else waiting.current = true; return; }
     Speech.stop(); setTalk(false); setBusy(true); setErr(''); setMd(''); setQuiz(null);
     try {
       const r = await teach(own && own.name !== t ? `${t} (in ${own.name})` : t, setMd, quit.start());
@@ -38,9 +37,9 @@ export default function Lesson() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { if (!sheet && waiting.current) { waiting.current = false; if (hasKey()) run(); else if (!md) router.back(); } }, [sheet]);
   const speak = () => { if (talk) { Speech.stop(); setTalk(false); } else { setTalk(true); Speech.speak(aloud(md), { onDone: () => setTalk(false), onStopped: () => setTalk(false), onError: () => { setTalk(false); toast('Your phone has no voice for this yet.'); } }); } };
-  const test = async () => { if (!hasKey()) return toSite(`Test me on ${t}, one question at a time.`); setMaking(true); try { setQuiz(await makeQuiz(t, [t])); } catch (e) { toast(why(e)); } setMaking(false); };
+  const test = async () => { if (!(await ready())) return; setMaking(true); try { setQuiz(await makeQuiz(t, [t])); } catch (e) { toast(why(e)); } setMaking(false); };
   return (
-    <Page head={<Bar left={<Icon icon={ArrowLeft} label="Back" tone="plain" onPress={() => router.back()} />} right={busy ? <Icon icon={Square} label="Stop" tone="plain" onPress={() => { quit.stop(); setBusy(false); if (!md) router.back(); }} /> : md ? <><Icon icon={talk ? Square : Volume2} label={talk ? 'Stop reading' : 'Read it to me'} tone="plain" on={talk} onPress={speak} /><Icon icon={RotateCcw} label="Explain it another way" tone="plain" onPress={run} /></> : null} />}>
+    <Page head={<Bar left={<Icon icon={ArrowLeft} label="Back" tone="plain" onPress={() => router.back()} />} right={busy ? <Icon icon={Square} label="Stop" tone="plain" onPress={() => { quit.stop(); setBusy(false); if (!md) router.back(); }} /> : md ? <><Icon icon={talk ? Square : Volume2} label={talk ? 'Stop reading' : 'Read it to me'} tone="plain" on={talk} onPress={speak} /><Icon icon={RotateCcw} label="Explain it another way" tone="plain" onPress={run} />{SERVER ? <Icon icon={Flag} label="Report this page" tone="plain" onPress={() => openSheet('report', { text: `${t}\n\n${md}${quiz ? '\n\n' + JSON.stringify(quiz) : ''}` })} /> : null}</> : null} />}>
       <T k="hero" style={{ marginBottom: 20 }}>{words(t)}</T>
       {busy && !md ? <View style={{ alignItems: 'center', marginTop: 30, gap: 8 }}><Kamo pose="think" width={250} /><T mute>Writing it for you</T><Dots /></View> : null}
       {md ? <Md busy={busy}>{md}</Md> : null}
