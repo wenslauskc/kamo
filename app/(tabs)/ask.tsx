@@ -11,8 +11,9 @@ import { talk } from '@/core/teach';
 import { words } from '@/core/text';
 import type { Msg } from '@/core/types';
 import { useKeyboard, useQuit } from '@/ui/hooks';
+import { Coil } from '@/ui/Coil';
 import { Kamo } from '@/ui/Kamo';
-import { Bar, Dots, Icon, Row, T, buzz } from '@/ui/kit';
+import { Bar, Icon, Row, T, buzz } from '@/ui/kit';
 import { openSheet } from '@/ui/nav';
 import { ready } from '@/ui/ready';
 import { pickPhotos, takePhoto, type Picked } from '@/ui/pick';
@@ -66,7 +67,7 @@ export default function Ask() {
         ) : (
           <View key={n}><Md>{m.content}</Md><View style={{ marginLeft: -12, marginTop: 2, flexDirection: 'row' }}><Icon icon={Copy} label="Copy" tone="plain" size={42} onPress={() => { Clipboard.setStringAsync(words(m.content)); toast('Copied'); }} />{SERVER ? <Icon icon={Flag} label="Report this answer" tone="plain" size={42} onPress={() => openSheet('report', { text: m.content })} /> : null}</View></View>
         ))}
-        {live != null ? (live ? <Md busy>{live}</Md> : <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><Kamo pose="think" width={96} /><Dots color={c.mute} /></View>) : null}
+        {live != null ? (live ? <Md busy>{live}</Md> : <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}><Coil size={38} /><T mute>Thinking</T></View>) : null}
       </ScrollView>
       <View style={{ paddingHorizontal: 14, paddingTop: 6, paddingBottom: up ? 10 : Math.max(i.bottom + 8, 14) + 74, maxWidth: 640, width: '100%', alignSelf: 'center', gap: 8 }}>
         {pic ? <View style={{ width: 82 }}><Image source={{ uri: pic.uri }} style={{ width: 76, height: 76, borderRadius: 16 }} contentFit="cover" /><View style={{ position: 'absolute', right: -8, top: -10 }}><Icon icon={X} label="Remove photo" tone="solid" size={34} onPress={() => setPic(null)} /></View></View> : null}

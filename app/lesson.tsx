@@ -10,8 +10,8 @@ import { makeQuiz, teach } from '@/core/teach';
 import { blocksOf, plain, words } from '@/core/text';
 import type { Question } from '@/core/types';
 import { useQuit } from '@/ui/hooks';
-import { Kamo } from '@/ui/Kamo';
-import { Bar, Btn, Dots, Icon, Page, Press, T, buzz } from '@/ui/kit';
+import { Coil } from '@/ui/Coil';
+import { Bar, Btn, Icon, Page, Press, T, buzz } from '@/ui/kit';
 import { openSheet } from '@/ui/nav';
 import { ready } from '@/ui/ready';
 import { Inline, Md } from '@/ui/Rich';
@@ -38,7 +38,7 @@ export default function Lesson() {
   return (
     <Page head={<Bar left={<Icon icon={ArrowLeft} label="Back" tone="plain" onPress={() => router.back()} />} right={busy ? <Icon icon={Square} label="Stop" tone="plain" onPress={() => { quit.stop(); setBusy(false); if (!md) router.back(); }} /> : md ? <><Icon icon={talk ? Square : Volume2} label={talk ? 'Stop reading' : 'Read it to me'} tone="plain" on={talk} onPress={speak} /><Icon icon={RotateCcw} label="Explain it another way" tone="plain" onPress={run} />{SERVER ? <Icon icon={Flag} label="Report this page" tone="plain" onPress={() => openSheet('report', { text: `${t}\n\n${md}${quiz ? '\n\n' + JSON.stringify(quiz) : ''}` })} /> : null}</> : null} />}>
       <T k="hero" style={{ marginBottom: 20 }}>{words(t)}</T>
-      {busy && !md ? <View style={{ alignItems: 'center', marginTop: 30, gap: 8 }}><Kamo pose="think" width={250} /><T mute>Writing it for you</T><Dots /></View> : null}
+      {busy && !md ? <View style={{ alignItems: 'center', marginTop: 90, gap: 24 }}><Coil size={84} /><T mute>Writing it for you</T></View> : null}
       {md ? <Md busy={busy}>{md}</Md> : null}
       {err ? <View style={{ gap: 16, alignItems: 'flex-start', marginTop: 10 }}><T>{err}</T><Btn icon={RotateCcw} label="Try again" onPress={run} /></View> : null}
       {md && !busy && !err ? <View style={{ marginTop: 40 }}>{quiz ? <Quiz q={quiz} sid={own?.id} onClose={() => setQuiz(null)} /> : <View style={{ alignSelf: 'flex-start' }}><Btn icon={CircleHelp} tone="soft" busy={making} label="Check I’ve got it" onPress={test} /></View>}</View> : null}

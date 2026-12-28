@@ -9,7 +9,7 @@ import { beginSession } from '@/core/focus';
 import { readPaper, type Read } from '@/core/teach';
 import { useQuit } from './hooks';
 import { Btn, Choice, DateField, Dots, Field, Icon, Press, Row, Sheet, T, TimeField, buzz, FadeIn, Animated, useEnter } from './kit';
-import { Kamo } from './Kamo';
+import { Coil } from './Coil';
 import { closeSheet, openSheet, useSheet } from './nav';
 import { pickFile, pickPhotos, takePhoto, type Picked } from './pick';
 import { ready } from './ready';
@@ -106,12 +106,11 @@ export function Reading({ found, what: w }: { found: string[]; what: string }) {
   const c = useTheme();
   return (
     <View style={{ alignItems: 'center', gap: 6, paddingBottom: 10 }}>
-      <Kamo pose="think" width={230} />
+      <View style={{ marginTop: 18, marginBottom: 20 }}><Coil size={84} label="Reading" /></View>
       <T k="head">{found.length ? `${found.length} topic${found.length > 1 ? 's' : ''} so far` : w}</T>
       <View style={{ height: 78, overflow: 'hidden', justifyContent: 'flex-end', alignItems: 'center' }}>
         {found.slice(-3).map((t) => <Animated.View key={t} entering={fade}><T k="small" numberOfLines={1} style={{ lineHeight: 26 }}>{t}</T></Animated.View>)}
       </View>
-      <Dots color={c.mute} />
     </View>
   );
 }

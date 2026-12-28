@@ -2,7 +2,7 @@
   "expo": {
     "name": "Kamo",
     "slug": "kamo",
-    "version": "1.2.0",
+    "version": "1.2.1",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -11,7 +11,7 @@
     "ios": { "supportsTablet": true, "bundleIdentifier": "study.kamo.app" },
     "android": {
       "package": "study.kamo.app",
-      "versionCode": 4,
+      "versionCode": 5,
       "allowBackup": false,
       "adaptiveIcon": { "backgroundColor": "#000000", "backgroundImage": "./assets/icon-back.png", "foregroundImage": "./assets/icon-front.png", "monochromeImage": "./assets/icon-mono.png" },
       "predictiveBackGestureEnabled": false,
@@ -26,7 +26,7 @@
       "expo-font",
       "expo-image",
       "@react-native-community/datetimepicker",
-      ["expo-splash-screen", { "image": "./assets/splash.png", "imageWidth": 172, "resizeMode": "contain", "backgroundColor": "#d5dbe6", "dark": { "image": "./assets/splash.png", "backgroundColor": "#171c28" } }],
+      ["expo-splash-screen", { "image": "./assets/splash.png", "imageWidth": 172, "resizeMode": "contain", "backgroundColor": "#0b0b0d", "dark": { "image": "./assets/splash.png", "backgroundColor": "#0b0b0d" } }],
       ["expo-notifications", { "icon": "./assets/icon-note.png", "color": "#2148c7", "defaultChannel": "study" }],
       ["expo-image-picker", { "photosPermission": "Kamo uses your photos so you can add a picture of a question or a paper.", "cameraPermission": "Kamo uses the camera so you can photograph a question or a paper.", "microphonePermission": false }],
       ["expo-secure-store", { "configureAndroidBackup": true }]
