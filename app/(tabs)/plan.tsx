@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
-import { Plus } from 'lucide-react-native';
+import { Clock, Plus } from 'lucide-react-native';
 import { addD, blocks, dayOf, daysTo, dstr, dur, hm, left, pday, sub, useKamo, when } from '@/core/data';
 import { DayList } from '@/ui/DayList';
 import { useClock } from '@/ui/hooks';
@@ -30,7 +30,10 @@ export default function Plan() {
               );
             })}
           </ScrollView>
-          <View style={{ marginTop: 16 }}><T k="head">{when(day)}</T><T k="small">{study ? `${dur(study)} of study` : 'No study'}</T></View>
+          <View style={{ marginTop: 16, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <View style={{ flex: 1 }}><T k="head">{when(day)}</T><T k="small">{study ? `${dur(study)} of study` : 'No study'}</T></View>
+            <Btn icon={Clock} tone="soft" label="Study times" onPress={() => router.push('/life/times')} />
+          </View>
           <View style={{ marginTop: 6 }}>{blocks(day).length ? <DayList d={day} /> : <T mute style={{ marginTop: 10 }}>A free day. Rest counts too.</T>}</View>
         </>
       ) : P.exams.length ? (

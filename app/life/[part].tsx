@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Alert, View } from 'react-native';
 import * as WebBrowser from 'expo-web-browser';
 import { router, useLocalSearchParams } from 'expo-router';
-import { ArrowLeft, Check, Download, ExternalLink, Plus, Sunrise, Trash2, Upload, WandSparkles } from 'lucide-react-native';
+import { ArrowLeft, Check, Clock, Download, ExternalLink, Plus, Sunrise, Trash2, Upload, WandSparkles } from 'lucide-react-native';
 import { exportBackup, importBackup } from '@/core/backup';
 import { SERVER, model, MODELS, setKey, setModel, why, type ModelKey } from '@/core/claude';
 import { change, commit, hm, level, myName, pday, replan, setLife, setProfile, toast, useKamo, wipe } from '@/core/data';
@@ -10,7 +10,7 @@ import { setChat } from '@/core/chat';
 import { disk } from '@/core/storage';
 import { remindMin, setRemind } from '@/core/remind';
 import { readWeek } from '@/core/teach';
-import type { Life, Wall } from '@/core/types';
+import type { Life, Slot, Wall } from '@/core/types';
 import { Bar, Btn, Choice, Field, Icon, Page, Press, Row, Swatch, T, TimeField } from '@/ui/kit';
 import { openSheet } from '@/ui/nav';
 import { stop } from '@/core/focus';
@@ -24,7 +24,7 @@ export function WeekRows() {
   const { P } = useKamo(), l = P.fixed.filter((f) => !f.ex);
   return <View>{l.map((f, i) => <Row key={f.id} title={f.t} note={`${days(f)}, ${hm(f.start)} to ${hm(f.end)}`} last={i === l.length - 1} onPress={() => openSheet('event', { id: f.id })} />)}</View>;
 }
-const PARTS: Record<string, () => React.JSX.Element> = { day: Day, week: Week, subjects: Subjects, reminders: Reminders, claude: Claude, look: Look, backup: Backup, privacy: Privacy };
+const PARTS: Record<string, () => React.JSX.Element> = { day: Day, times: Times, week: Week, subjects: Subjects, reminders: Reminders, claude: Claude, look: Look, backup: Backup, privacy: Privacy };
 export default function Part() { const { part } = useLocalSearchParams<{ part: string }>(), C = PARTS[part] || Day; return <C />; }
 
 /** Early study only fits if the alarm does too. Offered, never changed quietly. */
@@ -34,20 +34,52 @@ export function Dawn({ L, set }: { L: Life; set: (x: Partial<Life>) => void }) {
 }
 function Day() {
   const { P } = useKamo(), [L, set] = useState<Life>(P.life), up = (x: Partial<Life>) => set((o) => ({ ...o, ...x }));
-  const save = () => { router.back(); change('Your week was planned again', () => { const { ready: _, light: __, ...x } = L; setLife(x); replan(); }); };
+  const save = () => { router.back(); change('Your week was planned again', () => { setLife({ wake: L.wake, sleep: L.sleep }); replan(); }); };
   return (
     <Page head={<Head t="day" right={<Icon icon={Check} label="Save" tone="solid" onPress={save} />} />}>
       <T k="hero">My day</T>
       <View style={{ gap: 24, marginTop: 22 }}>
         <View style={{ flexDirection: 'row', gap: 12 }}><TimeField label="I wake at" value={L.wake} onChange={(wake) => up({ wake })} /><TimeField label="Asleep by" value={L.sleep} onChange={(sleep) => up({ sleep })} /></View>
-        <View><Choice label="I think best in the" options={[['early morning', 'Early morning'], ['morning', 'Morning'], ['afternoon', 'Afternoon'], ['evening', 'Evening'], ['night', 'Night']]} value={L.best} onChange={(best) => up({ best })} /><Dawn L={L} set={up} /></View>
-        <Choice label="One session" options={[[25, '25 min'], [45, '45 min'], [60, '1 hour'], [90, '90 min']]} value={L.len} onChange={(len) => up({ len })} />
-        <Choice label="Most in a day" options={[[60, '1 h'], [120, '2 h'], [180, '3 h'], [240, '4 h'], [360, '6 h']]} value={L.max} onChange={(max) => up({ max })} />
-        <Choice label="Day off" options={[[-1, 'None'], [6, 'Saturday'], [0, 'Sunday'], [5, 'Friday']]} value={L.off} onChange={(off) => up({ off })} />
+        <Row title="Study times" note={P.life.own ? 'You choose them' : 'Kamo chooses them'} onPress={() => router.push('/life/times')} last />
       </View>
     </Page>
   );
 }
+/** Who picks the hours: the student, or Kamo. */
+export function Who({ set }: { set: (x: Partial<Life>) => void }) {
+  const { P } = useKamo(), L = P.life;
+  return <Choice label="Who chooses when I study?" options={[['me', 'I do'], ['kamo', 'Kamo does']]} value={L.own ? 'me' : 'kamo'} onChange={(v) => { set({ own: v === 'me' }); if (v === 'me' && !L.times?.length) openSheet('time'); }} />;
+}
+export function TimeRows() {
+  const { P } = useKamo(), c = useTheme(), l = P.life.times || [];
+  const names = (w: Slot) => { const g = w.subs.map((id) => P.subs.find((s) => s.id === id)?.name).filter(Boolean), k = w.n - g.length; return g.length ? g.join(', ') + (k > 0 ? ` and ${k} Kamo picks` : '') : `${w.n} subject${w.n > 1 ? 's' : ''}, Kamo picks`; };
+  return (
+    <View>
+      {l.map((w) => <Row key={w.id} left={<Clock size={22} color={c.ink} />} title={`${hm(w.start)} to ${hm(w.end)}`} note={`${days(w)}. ${names(w)}`} onPress={() => openSheet('time', { id: w.id })} />)}
+      <Row left={<Plus size={22} color={c.mute} />} title={l.length ? 'Add another study time' : 'Add a study time'} onPress={() => openSheet('time')} last />
+    </View>
+  );
+}
+function Times() {
+  const { P } = useKamo(), L = P.life, set = (x: Partial<Life>) => { setLife(x); replan(); commit(); };
+  return (
+    <Page head={<Head t="times" />}>
+      <T k="hero">Study times</T>
+      <View style={{ gap: 24, marginTop: 22 }}>
+        <Who set={set} />
+        {L.own ? <View><T mute>Kamo plans study in these hours and nowhere else.</T><View style={{ marginTop: 8 }}><TimeRows /></View></View> : (
+          <>
+            <View><Choice label="I think best in the" options={BEST} value={L.best} onChange={(best) => set({ best })} /><Dawn L={L} set={set} /></View>
+            <Choice label="One session" options={[[25, '25 min'], [45, '45 min'], [60, '1 hour'], [90, '90 min']]} value={L.len} onChange={(len) => set({ len })} />
+            <Choice label="Most in a day" options={[[60, '1 h'], [120, '2 h'], [180, '3 h'], [240, '4 h'], [360, '6 h']]} value={L.max} onChange={(max) => set({ max })} />
+            <Choice label="Day off" options={[[-1, 'None'], [6, 'Saturday'], [0, 'Sunday'], [5, 'Friday']]} value={L.off} onChange={(off) => set({ off })} />
+          </>
+        )}
+      </View>
+    </Page>
+  );
+}
+export const BEST: [Life['best'], string][] = [['early morning', 'Early morning'], ['morning', 'Morning'], ['afternoon', 'Afternoon'], ['evening', 'Evening'], ['night', 'Night']];
 function Week() {
   const { P } = useKamo(), [t, setT] = useState(''), [busy, setBusy] = useState(false);
   const read = async () => { if (!t.trim()) return; if (!(await ready())) return; setBusy(true); try { let n = 0; n = await readWeek(t); if (n) { replan(); commit(); setT(''); toast(`${n} added`); } else toast('I couldn’t find any times in that.'); } catch (e) { toast(why(e)); } setBusy(false); };

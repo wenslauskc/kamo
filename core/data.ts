@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { disk } from './storage';
-import { HOR, SC, addD, awake, busy, daysTo, dstr, dur, hm, low, makePlan, mark0, pday, strongT, uid, urgency, weak } from './plan';
-import type { Exam, Fixed, Lesson, Level, Life, Part, Plan, Session, Subject, Topic, Wall } from './types';
+import { HOR, SC, addD, awake, busy, daysTo, dstr, dur, hm, low, makePlan, mark0, pday, slotParts, strongT, uid, urgency, weak } from './plan';
+import type { Exam, Fixed, Lesson, Level, Life, Part, Plan, Session, Slot, Subject, Topic, Wall } from './types';
 
 const LIFE0: Life = { wake: 390, sleep: 1350, best: 'evening', len: 45, max: 120, off: 0, light: {}, ready: false };
 
@@ -81,6 +81,17 @@ function derive() {
 export const now = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
 export const sub = (id: string): Subject => P.subs.find((s) => s.id === id) || { id: '', name: 'Study', color: '#6b7183', conf: 3, topics: [] };
 export const setLife = (x: Partial<Life>) => { put('life', { kind: 'life', ...P.life, ...x }); derive(); };
+/** Keep one study time. From then on the student decides when they study. */
+export const saveTime = (w: Slot) => setLife({ own: true, times: [...(P.life.times || []).filter((x) => x.id !== w.id), w].sort((a, b) => a.start - b.start) });
+/** How a study time is shared out, and what in the week gets in its way. */
+export function preview(w: Slot) {
+  const d = w.date || Array.from({ length: 7 }, (_, i) => addD(dstr(), i + 1)).find((d) => w.days?.includes(pday(d).getDay()));
+  const hit = P.fixed.filter((f) => (w.date ? (f.date ? f.date === w.date : f.days?.includes(pday(w.date).getDay())) : !f.date && f.days?.some((x) => w.days?.includes(x))) && f.start < w.end && (f.end <= f.start ? 1440 : f.end) > w.start).map((f) => f.t);
+  const rows = !d || w.end <= w.start ? [] : (slotParts({ fixed: P.fixed }, w, d, pday(d).getDay()) as number[][]).map(([a, b, i]) => ({ a, b, i, name: w.subs[i] ? sub(w.subs[i]).name : 'Kamo picks' }));
+  const out: typeof rows = [];
+  for (const r of rows) { const l = out[out.length - 1]; if (l && l.name === r.name && l.b === r.a && l.i === r.i) l.b = r.b; else out.push({ ...r }); }
+  return { hit: [...new Set(hit)], rows: out };
+}
 export const saveDay = (d: string, list: Session[]) => { list = [...list].sort((a, b) => a.start - b.start); put('d-' + d, { kind: 'day', list }); P.days[d] = list; };
 export const horizon = () => Math.min(180, Math.max(HOR, ...P.subs.map((s) => (s.exam ? daysTo(dstr(), s.exam) + 1 : 0))));
 

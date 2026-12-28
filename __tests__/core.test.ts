@@ -56,6 +56,45 @@ describe('planner', () => {
   });
   test('survives closing: same data after reading the disk again', () => { const a = JSON.stringify(K.getS().items); K.hydrate(); expect(JSON.stringify(K.getS().items)).toBe(a); });
 });
+describe('study times the student chose', () => {
+  const b0 = { v: '' }, own = (x: any) => { K.saveTime({ id: 'w1', start: 270, end: 390, days: [0, 1, 2, 3, 4, 5, 6], n: 2, subs: [], ...x }); K.replan(); K.commit(); };
+  const id = (n: string) => K.getP().subs.find((s) => s.name === n)!.id, T = () => K.dstr(), next = () => K.addD(T(), 1), at2 = (d: string) => K.dayOf(d).map((x) => [x.start, x.end, K.sub(x.sub).name]);
+  beforeEach(() => { at(3); b0.v = K.snap(); K.setLife({ times: [], own: false }); K.fresh(); });
+  afterEach(() => { K.restore(b0.v); at(9); });
+  test('their hours, their subjects, their order, and nothing outside', () => {
+    own({ subs: [id('Economics'), id('Costing')] });
+    expect(at2(next())).toEqual([[270, 330, 'Economics'], [330, 390, 'Costing']]);
+    for (const d in K.getP().days) for (const x of K.dayOf(d)) if (d > T()) { expect(x.start).toBeGreaterThanOrEqual(270); expect(x.end).toBeLessThanOrEqual(390); }
+  });
+  test('how many is kept, and Kamo fills the ones not named', () => {
+    own({ n: 2, subs: [id('Costing')] }); expect(at2(next()).map((x) => x[2])).toEqual(['Costing', 'Economics']);
+    own({ n: 1 }); expect(new Set(at2(next()).map((x) => x[2])).size).toBe(1);
+  });
+  test('ignores wake time and day off, works around lectures, only on chosen days', () => {
+    own({ start: 420, end: 540, days: [2], n: 1, subs: [id('Economics')] });
+    expect(at2(next())).toEqual([[420, 480, 'Economics']]); expect(at2(K.addD(T(), 2))).toEqual([]);
+    own({ start: 240, end: 300, days: [0], n: 1, subs: [id('Economics')] }); expect(at2(K.addD(T(), 6))).toEqual([[240, 300, 'Economics']]);
+  });
+  test('ticking one off or planning again during the time leaves the rest where it was', () => {
+    own({ subs: [id('Economics'), id('Costing')] }); at(5, 20);
+    K.finish(T(), K.dayOf(T())[0].id, 0); K.replan(); at(5, 40); K.replan();
+    expect(at2(T())).toEqual([[270, 330, 'Economics'], [330, 390, 'Costing']]);
+    at(3); const x = K.dayOf(next())[0]; K.saveDay(next(), K.getP().days[next()].map((y) => (y.id === x.id ? { ...y, start: 1100, end: 1160, lock: true } : y))); K.replan();
+    expect(at2(next())).toEqual([[330, 390, 'Costing'], [1100, 1160, 'Economics']]);
+  });
+  test('set up in the middle of the time, a tired day, no times, and back to Kamo', () => {
+    at(5); own({ subs: [id('Economics'), id('Costing')] }); expect(at2(T())).toEqual([[300, 345, 'Economics'], [345, 390, 'Costing']]);
+    at(3); K.light(next()); K.replan(); expect(at2(next())).toEqual([[270, 295, 'Economics']]);
+    K.setLife({ times: [] }); K.replan(); expect(at2(next())).toEqual([]);
+    K.setLife({ own: false }); K.replan(); expect(K.dayOf(K.addD(T(), 2)).length).toBeGreaterThan(0);
+  });
+  test('a long time becomes several sessions, two times on one day never overlap, and the preview says the same', () => {
+    own({ start: 240, end: 480, days: [6], n: 1, subs: [id('Economics')] }); K.saveTime({ id: 'w2', start: 420, end: 540, days: [6], n: 1, subs: [id('Costing')] }); K.replan();
+    const l = at2(K.addD(T(), 5)) as [number, number, string][]; expect(l.length).toBe(4); l.reduce((a, x) => { expect(x[0]).toBeGreaterThanOrEqual(a[1]); return x; });
+    expect(K.preview({ id: 'z', start: 240, end: 480, days: [6], n: 1, subs: [id('Economics')] }).rows).toMatchObject([{ a: 240, b: 480, name: 'Economics' }]);
+    expect(K.preview({ id: 'z', start: 420, end: 540, days: [1], n: 2, subs: [] })).toMatchObject({ hit: ['Lectures'], rows: [{ a: 420, b: 450 }, { a: 450, b: 480 }] });
+  });
+});
 describe('backup', () => {
   test('goes out and comes back, and refuses other files', () => {
     K.put('l1', { kind: 'lesson', t: 'Demand', md: 'Price up, demand down.\n## Remember\n- It slopes down', made: 1 });

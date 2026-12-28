@@ -2,11 +2,12 @@ import { useRef, useState } from 'react';
 import { View } from 'react-native';
 import { router } from 'expo-router';
 import * as Clipboard from 'expo-clipboard';
-import { BookOpen, CalendarPlus, Camera, Check, ClipboardPaste, FileText, Frown, GraduationCap, Image as Img, Meh, Moon, Play, SkipForward, Smile, Timer, Trash2, X, type LucideIcon } from 'lucide-react-native';
-import { addSub, change, commit, dstr, finish, getS, hm, light, myName, put, remove, replan, saveDay, saveExam, setProfile, spare, sub, toast, uid, useKamo, what, when } from '@/core/data';
+import { BookOpen, CalendarPlus, Camera, Check, ClipboardPaste, Clock, FileText, Frown, GraduationCap, Image as Img, Meh, Moon, Play, SkipForward, Smile, Timer, Trash2, X, type LucideIcon } from 'lucide-react-native';
+import { addSub, change, commit, dstr, finish, getS, hm, light, myName, preview, put, remove, replan, saveDay, saveExam, saveTime, setLife, setProfile, spare, sub, toast, uid, useKamo, what, when } from '@/core/data';
 import { model, MODELS, setKey, report, setModel, tryKey, why, type ModelKey } from '@/core/claude';
 import { beginSession } from '@/core/focus';
 import { readPaper, type Read } from '@/core/teach';
+import type { Slot } from '@/core/types';
 import { useQuit } from './hooks';
 import { Btn, Choice, DateField, Dots, Field, Icon, Press, Row, Sheet, T, TimeField, buzz, FadeIn, Animated, useEnter } from './kit';
 import { Coil } from './Coil';
@@ -26,6 +27,7 @@ export function Sheets() {
   switch (s.name) {
     case 'report': return <ReportSheet {...p} />;
     case 'event': return <EventSheet {...p} />;
+    case 'time': return <TimeSheet {...p} />;
     case 'subject': return <SubjectSheet {...p} />;
     case 'exam': return <ExamSheet {...p} />;
     case 'session': return <SessionSheet {...p} />;
@@ -43,6 +45,7 @@ function AddSheet({ open }: P) {
     <Sheet open={open} onClose={closeSheet} title="Add">
       <View>
         <Row left={<Lead icon={CalendarPlus} />} title="Something in my week" note="A lecture, a shift, church, football" onPress={() => openSheet('event')} />
+        <Row left={<Lead icon={Clock} />} title="A study time" note="You choose the hours and the subjects" onPress={() => openSheet('time')} />
         <Row left={<Lead icon={GraduationCap} />} title="An exam" note="With a paper or module guide if you have one" onPress={() => openSheet('exam')} />
         <Row left={<Lead icon={BookOpen} />} title="A subject" onPress={() => openSheet('subject')} />
         <Row left={<Lead icon={Timer} />} title="I have 30 minutes now" onPress={go(() => { const x = spare(); if (x) { beginSession(dstr(), x); router.push('/focus'); } })} last={!P.life.ready} />
@@ -68,6 +71,33 @@ function EventSheet({ open, a }: P) {
       <Choice options={[['w', 'Every week'], ['d', 'Once']]} value={mode} onChange={setMode} />
       {mode === 'w' ? <Days value={days} onChange={setDays} /> : <DateField label="Date" value={date} onChange={setDate} />}
       <View style={{ flexDirection: 'row', gap: 12 }}><TimeField label="Starts" value={s} onChange={setS} /><TimeField label="Ends" value={e} onChange={setE} /></View>
+    </Sheet>
+  );
+}
+/** From when to when, on which days, how many subjects, and which. */
+function TimeSheet({ open, a }: P) {
+  const { P } = useKamo(), c = useTheme(), all = P.life.times || [], old = all.find((w) => w.id === a.id), early = P.life.best === 'early morning';
+  const [mode, setMode] = useState<'w' | 'd'>(old?.date ? 'd' : 'w'), [days, setDays] = useState<number[]>(old?.days || [0, 1, 2, 3, 4, 5, 6]), [date, setDate] = useState(old?.date || dstr()), [s, setS] = useState(old?.start ?? (early ? 270 : 1080)), [e, setE] = useState(old?.end ?? (early ? 390 : 1200));
+  const [subs, setSubs] = useState<string[]>((old?.subs || []).filter((id) => P.subs.some((s) => s.id === id))), [n, setN] = useState(old?.n || Math.min(2, Math.max(1, P.subs.length)));
+  const w: Slot = { id: uid(), start: s, end: e || 1440, n, subs, ...(mode === 'w' ? { days } : { date }) }, see = preview(w), most = Math.min(6, Math.max(1, P.subs.length));
+  const pick = (id: string) => { const l = subs.includes(id) ? subs.filter((x) => x !== id) : [...subs, id].slice(-6); setSubs(l); if (l.length > n) setN(l.length); };
+  const save = () => {
+    if (w.end <= w.start) return toast('It has to end after it starts. For past midnight, add a second time from 00:00.');
+    if (w.end - w.start < 15) return toast('Make it at least 15 minutes.');
+    if (mode === 'w' && !days.length) return toast('Pick at least one day.');
+    const same = old && JSON.stringify({ ...w, id: 0 }) === JSON.stringify({ ...old, id: 0 }), first = !P.life.own;
+    if (!same) change(first && P.life.ready ? 'Kamo now studies in your hours only' : 'Study time saved', () => { if (old) setLife({ times: all.filter((x) => x.id !== old.id) }); saveTime(w); replan(); });
+    buzz.good(); closeSheet();
+  };
+  return (
+    <Sheet open={open} onClose={closeSheet} onSave={save} title="Study time" extra={old ? <Icon icon={Trash2} label="Delete" size={46} onPress={() => { closeSheet(); change('Removed', () => { setLife({ times: all.filter((x) => x.id !== old.id) }); replan(); }); }} /> : null}>
+      <View style={{ flexDirection: 'row', gap: 12 }}><TimeField label="From" value={s} onChange={setS} /><TimeField label="To" value={e % 1440} onChange={setE} /></View>
+      <Choice options={[['w', 'Every week'], ['d', 'Once']]} value={mode} onChange={setMode} />
+      {mode === 'w' ? <Days value={days} onChange={setDays} /> : <DateField label="Date" value={date} onChange={setDate} />}
+      <Choice label="How many subjects?" options={Array.from({ length: most }, (_, i) => [i + 1, String(i + 1)] as [number, string])} value={n} onChange={(v) => { setN(v); setSubs(subs.slice(0, v)); }} />
+      {P.subs.length ? <Choice label="Which ones? Tap them in the order you want" options={P.subs.map((s) => [s.id, s.name] as [string, string])} value={subs} onChange={pick} /> : null}
+      {see.rows.length ? <View style={{ gap: 6 }}>{see.rows.map((r) => <View key={r.a} style={{ flexDirection: 'row', gap: 14 }}><T k="row" style={{ fontVariant: ['tabular-nums'] }}>{hm(r.a)} to {hm(r.b)}</T><T k="row" numberOfLines={1} style={{ flex: 1, color: r.name === 'Kamo picks' ? c.mute : c.ink }}>{r.name}</T></View>)}</View> : null}
+      {see.hit.length ? <T k="small">{see.hit.join(', ')} {see.hit.length > 1 ? 'are' : 'is'} in part of this time. Kamo plans around it.</T> : null}
     </Sheet>
   );
 }

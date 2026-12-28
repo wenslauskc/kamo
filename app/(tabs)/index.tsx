@@ -24,12 +24,13 @@ export default function Today() {
         <View style={{ flex: 1 }}>
           {f ? <><T k="hero" style={{ fontVariant: ['tabular-nums'] }}>{mmss(l)}</T><T mute style={{ marginTop: 4 }}>{sub(f.sub).name}, {f.topic}</T></>
             : next ? <><T k="hero">{sub(next.x.sub).name}{'\n'}{live ? 'now' : next.d === T0 ? `at ${hm(next.x.start)}` : `${when(next.d, true)}, ${hm(next.x.start)}`}</T><T mute style={{ marginTop: 6 }}>{what(next.x)}, {dur(next.x.end - next.x.start)}</T></>
-              : <><T k="hero">{P.subs.length ? 'You’re free' : 'What are you studying?'}</T><T mute style={{ marginTop: 6 }}>{P.subs.length ? 'Nothing left to study in your plan.' : 'Add a subject and your week fills in.'}</T></>}
+              : <><T k="hero">{P.subs.length ? 'You’re free' : 'What are you studying?'}</T><T mute style={{ marginTop: 6 }}>{P.subs.length ? (P.life.own && !P.life.times?.length ? 'Add a study time and your week fills in.' : 'Nothing left to study in your plan.') : 'Add a subject and your week fills in.'}</T></>}
         </View>
         {f ? <Icon icon={f.end ? Pause : Play} label="Open the timer" tone="blue" size={76} onPress={() => router.push('/focus')} />
           : next ? <Icon icon={Play} label={`Start ${sub(next.x.sub).name}`} tone="blue" size={76} onPress={() => { beginSession(next.d, next.x); router.push('/focus'); }} /> : null}
       </View>
       {!next && !P.subs.length ? <View style={{ marginTop: 18, alignSelf: 'flex-start' }}><Btn label="Add a subject" onPress={() => openSheet('subject')} /></View> : null}
+      {!next && P.subs.length && P.life.own && !P.life.times?.length ? <View style={{ marginTop: 18, alignSelf: 'flex-start' }}><Btn label="Add a study time" onPress={() => openSheet('time')} /></View> : null}
       {miss.length || ex ? (
         <View style={{ marginTop: 20 }}>
           {miss.length ? <Row title={miss.length > 1 ? `${miss.length} sessions missed` : `${sub(miss[0].x.sub).name} was missed`} note="Fit it back in" onPress={refit} right={<Icon icon={RotateCcw} label="Fit missed study back in" tone="plain" onPress={refit} />} last={!ex} /> : null}

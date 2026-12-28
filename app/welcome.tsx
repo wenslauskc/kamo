@@ -10,7 +10,7 @@ import { Kamo } from '@/ui/Kamo';
 import { Bar, Btn, Choice, Field, Icon, Page, Row, Swatch, T, TimeField, buzz, useEnter } from '@/ui/kit';
 import { openSheet } from '@/ui/nav';
 import { useTheme } from '@/ui/theme';
-import { Dawn, LEVELS, NameField, WeekRows } from './life/[part]';
+import { BEST, Dawn, LEVELS, NameField, TimeRows, WeekRows, Who } from './life/[part]';
 
 /** Three short steps, then a real timetable. */
 export default function Welcome() {
@@ -22,6 +22,7 @@ export default function Welcome() {
     add();
     if (n === 1 && !getP().subs.length) return toast('Add at least one subject.');
     if (n < 2) return setN(n + 1);
+    if (getP().life.own && !getP().life.times?.length) return toast('Add a study time first.');
     setLife({ ready: true }); replan(); commit(); buzz.good();
     router.replace('/');
     if (await allow()) { setRemind({ on: true }); commit(); }
@@ -44,10 +45,11 @@ export default function Welcome() {
           </View>
         ) : (
           <View>
-            <T k="hero">When are you busy?</T>
+            <T k="hero">When do you study?</T>
             <View style={{ flexDirection: 'row', gap: 12, marginTop: 22 }}><TimeField label="I wake at" value={L.wake} onChange={(wake) => life({ wake })} /><TimeField label="Asleep by" value={L.sleep} onChange={(sleep) => life({ sleep })} /></View>
-            <View style={{ marginTop: 22 }}><Choice label="I think best in the" options={[['early morning', 'Early morning'], ['morning', 'Morning'], ['afternoon', 'Afternoon'], ['evening', 'Evening'], ['night', 'Night']]} value={L.best} onChange={(best) => life({ best })} /><Dawn L={L} set={life} /></View>
-            <View style={{ marginTop: 18 }}><WeekRows /><Row left={<Plus size={22} color={c.mute} />} title="Add lectures, work, anything fixed" onPress={() => openSheet('event')} last /></View>
+            <View style={{ marginTop: 22 }}><Who set={life} />{L.own ? <View style={{ marginTop: 6 }}><TimeRows /></View> : <View style={{ marginTop: 20 }}><Choice label="I think best in the" options={BEST} value={L.best} onChange={(best) => life({ best })} /><Dawn L={L} set={life} /></View>}</View>
+            <T k="small" style={{ marginTop: 22 }}>Already fixed in my week</T>
+            <View style={{ marginTop: 2 }}><WeekRows /><Row left={<Plus size={22} color={c.mute} />} title="Add lectures, work, anything fixed" onPress={() => openSheet('event')} last /></View>
           </View>
         )}
         <View style={{ marginTop: 30, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>

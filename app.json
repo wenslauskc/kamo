@@ -2,7 +2,7 @@
   "expo": {
     "name": "Kamo",
     "slug": "kamo",
-    "version": "1.2.2",
+    "version": "1.3.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -11,7 +11,7 @@
     "ios": { "supportsTablet": true, "bundleIdentifier": "study.kamo.app" },
     "android": {
       "package": "study.kamo.app",
-      "versionCode": 6,
+      "versionCode": 7,
       "allowBackup": false,
       "adaptiveIcon": { "backgroundColor": "#000000", "backgroundImage": "./assets/icon-back.png", "foregroundImage": "./assets/icon-front.png", "monochromeImage": "./assets/icon-mono.png" },
       "predictiveBackGestureEnabled": false,
