@@ -145,3 +145,16 @@ test('greets by name, and without one', () => {
   K.setProfile({ name: 'Tariro' }); expect(K.greeting()).toBe('Good morning, Tariro');
   at(19); expect(K.greeting()).toBe('Good evening, Tariro');
 });
+
+describe('backgrounds', () => {
+  const src = require('fs').readFileSync(require('path').join(__dirname, '../ui/theme.ts'), 'utf8') as string;
+  const lum = (h: string) => { const v = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((x) => (x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+  const con = (a: string, b: string) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  const [walls, day, night] = [src.split('const DAY')[0], src.split('const DAY')[1].split('const NIGHT')[0], src.split('const NIGHT')[1].split('export function')[0]];
+  const tone = (t: string, k: string) => { const r = t.match(new RegExp(`\\n  ${k}: \\{(.*)\\}`))?.[1]; return r ? Object.fromEntries([...r.matchAll(/(\w+): '(#\w{6})'/g)].map((m) => [m[1], m[2]])) : null; };
+  test.each([...walls.matchAll(/\n  (\w+): \['\w+', '(#\w{6})', '(#\w{6})'(, 'dark')?/g)].map((m) => [m[1], m[2], m[3], !!m[4]] as const))('%s is easy to read, by day and by night', (k, a, b, dark) => {
+    const d = tone(day, k), n = tone(night, k)!;
+    expect(!d).toBe(dark);
+    for (const [t, bg, on] of [[d, a, '#ffffff'], [n, b, '#10131c']] as const) if (t) for (const [x, y] of [[t.ink, bg], [t.mute, bg], [t.mute, t.sheet], [t.blue, bg], [t.blue, on]]) expect(con(x, y)).toBeGreaterThanOrEqual(4.5);
+  });
+});

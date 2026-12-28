@@ -1,5 +1,5 @@
 export type Level = 'primary' | 'high' | 'diploma' | 'uni';
-export type Wall = 'mist' | 'pearl' | 'lilac' | 'rose';
+export type Wall = 'mist' | 'pearl' | 'lilac' | 'rose' | 'snow' | 'sky' | 'sand' | 'peach' | 'black' | 'midnight' | 'plum' | 'cocoa';
 export interface Session { id: string; sub: string; start: number; end: number; kind: 'Learn' | 'Practise' | 'Review'; topic: string; ts?: string[]; done?: boolean; gone?: boolean; lock?: boolean; at?: number; w?: string }
 /** A study time the student chose: when, on which days, how many subjects and which. Fewer picks than n leaves the rest to Kamo. */
 export interface Slot { id: string; start: number; end: number; days?: number[]; date?: string; n: number; subs: string[] }

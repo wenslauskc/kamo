@@ -117,18 +117,33 @@ function Claude() {
   );
 }
 function Look() {
-  const { S } = useKamo(), c = useTheme(), [b, setB] = useState(S.profile.board || '');
+  const { S } = useKamo(), [b, setB] = useState(S.profile.board || '');
   return (
     <Page head={<Head t="l" />}>
       <T k="hero">School and background</T>
       <View style={{ gap: 26, marginTop: 22 }}>
         <Choice label="I’m in" options={LEVELS} value={level()} onChange={(v) => { setProfile({ level: v }); commit(); }} />
         <Field label="School or exam body, if you like" value={b} onChangeText={setB} onEndEditing={() => { setProfile({ board: b.trim() }); commit(); }} onBlur={() => { setProfile({ board: b.trim() }); commit(); }} maxLength={60} placeholder="IAC" />
-        <View style={{ gap: 10 }}><T k="small">Background</T>
-          <View style={{ flexDirection: 'row', gap: 14 }}>{(Object.keys(WALLS) as Wall[]).map((w) => { const on = (S.profile.wall || 'mist') === w; return <Press key={w} label={WALLS[w][0]} selected={on} onPress={() => { setProfile({ wall: w }); commit(); }} style={{ alignItems: 'center', gap: 6 }}><View style={{ width: 62, height: 62, borderRadius: 31, backgroundColor: WALLS[w][c.dark ? 2 : 1], borderWidth: on ? 3 : 1, borderColor: on ? c.ink : c.free, alignItems: 'center', justifyContent: 'center' }}>{on ? <Check size={24} color={c.ink} strokeWidth={2.6} /> : null}</View><T k="small">{WALLS[w][0]}</T></Press>; })}</View>
-        </View>
+        <Walls title="Background" list={(Object.keys(WALLS) as Wall[]).filter((w) => !WALLS[w][3])} />
+        <Walls title="Always dark" list={(Object.keys(WALLS) as Wall[]).filter((w) => WALLS[w][3])} />
       </View>
     </Page>
+  );
+}
+function Walls({ title, list }: { title: string; list: Wall[] }) {
+  const { S } = useKamo(), c = useTheme(), now = WALLS[S.profile.wall as Wall] ? S.profile.wall : 'mist';
+  return (
+    <View style={{ gap: 12 }}>
+      <T k="small">{title}</T>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 16 }}>
+        {list.map((w) => { const on = now === w, bg = WALLS[w][c.phone ? 2 : 1]; return (
+          <View key={w} style={{ width: '25%', alignItems: 'center' }}><Press label={WALLS[w][0]} selected={on} onPress={() => { setProfile({ wall: w }); commit(); }} style={{ alignItems: 'center', gap: 6 }}>
+            <View style={{ width: 62, height: 62, borderRadius: 31, backgroundColor: bg, borderWidth: on ? 3 : 1, borderColor: on ? c.ink : c.free, alignItems: 'center', justifyContent: 'center' }}>{on ? <Check size={24} color={c.ink} strokeWidth={2.6} /> : null}</View>
+            <T k="small">{WALLS[w][0]}</T>
+          </Press></View>
+        ); })}
+      </View>
+    </View>
   );
 }
 export function NameField() {
