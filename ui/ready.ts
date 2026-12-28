@@ -1,12 +1,12 @@
 import { Alert, Platform } from 'react-native';
 import { hasKey } from '@/core/claude';
+import { toast } from '@/core/data';
 import { disk } from '@/core/storage';
-import { openSheet } from './nav';
 
 const agreed = () => disk.get('kamo-agreed') === '1';
 /** Once, before the first question: who answers, what is sent, and who Kamo is for. */
 export function ready(): Promise<boolean> {
-  if (!hasKey()) { openSheet('key'); return Promise.resolve(false); }
+  if (!hasKey()) { toast('Answers aren’t switched on in this copy of Kamo yet.'); return Promise.resolve(false); }
   if (agreed()) return Promise.resolve(true);
   const yes = () => { disk.set('kamo-agreed', '1'); return true; };
   if (Platform.OS === 'web') return Promise.resolve(yes());

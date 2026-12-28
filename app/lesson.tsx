@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import * as Speech from 'expo-speech';
 import { ArrowLeft, Check, CircleHelp, Flag, RotateCcw, Square, Volume2, X } from 'lucide-react-native';
-import { SERVER, hasKey, why } from '@/core/claude';
+import { SERVER, why } from '@/core/claude';
 import { commit, record, toast, useKamo } from '@/core/data';
 import { findLesson, page, readyLesson, saveLesson } from '@/core/lesson';
 import { makeQuiz, teach } from '@/core/teach';
@@ -12,18 +12,18 @@ import type { Question } from '@/core/types';
 import { useQuit } from '@/ui/hooks';
 import { Kamo } from '@/ui/Kamo';
 import { Bar, Btn, Dots, Icon, Page, Press, T, buzz } from '@/ui/kit';
-import { openSheet, useSheet } from '@/ui/nav';
+import { openSheet } from '@/ui/nav';
 import { ready } from '@/ui/ready';
 import { Inline, Md } from '@/ui/Rich';
 import { F, useTheme } from '@/ui/theme';
 
 const aloud = (md: string) => blocksOf(md).map((b: any) => (b.bits ? b.bits.map((x: any) => (x.math ? plain(x.t) : x.t)).join('') : b.k === 'math' ? plain(b.t) : '')).filter(Boolean).join('.\n').slice(0, Speech.maxSpeechInputLength || 4000);
 export default function Lesson() {
-  const { t = '', s = '' } = useLocalSearchParams<{ t: string; s: string }>(), { P } = useKamo(), quit = useQuit(), sheet = useSheet((x) => x.name);
+  const { t = '', s = '' } = useLocalSearchParams<{ t: string; s: string }>(), { P } = useKamo(), quit = useQuit();
   const [md, setMd] = useState(() => { const l = findLesson(t) || readyLesson(t); return l ? page(l) : ''; }), [busy, setBusy] = useState(false), [err, setErr] = useState(''), [talk, setTalk] = useState(false), [quiz, setQuiz] = useState<Question[] | null>(null), [making, setMaking] = useState(false);
-  const own = P.subs.find((x) => x.id === s) || P.subs.find((x) => x.topics.includes(t)), waiting = useRef(false);
+  const own = P.subs.find((x) => x.id === s) || P.subs.find((x) => x.topics.includes(t));
   const run = async () => {
-    if (!(await ready())) { if (hasKey()) { if (!md) router.back(); } else waiting.current = true; return; }
+    if (!(await ready())) { if (!md) router.back(); return; }
     Speech.stop(); setTalk(false); setBusy(true); setErr(''); setMd(''); setQuiz(null);
     try {
       const r = await teach(own && own.name !== t ? `${t} (in ${own.name})` : t, setMd, quit.start());
@@ -33,9 +33,6 @@ export default function Lesson() {
   };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { if (!md) run(); return () => { Speech.stop(); }; }, []);
-  // After connecting Claude, carry on with what was asked for.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { if (!sheet && waiting.current) { waiting.current = false; if (hasKey()) run(); else if (!md) router.back(); } }, [sheet]);
   const speak = () => { if (talk) { Speech.stop(); setTalk(false); } else { setTalk(true); Speech.speak(aloud(md), { onDone: () => setTalk(false), onStopped: () => setTalk(false), onError: () => { setTalk(false); toast('Your phone has no voice for this yet.'); } }); } };
   const test = async () => { if (!(await ready())) return; setMaking(true); try { setQuiz(await makeQuiz(t, [t])); } catch (e) { toast(why(e)); } setMaking(false); };
   return (

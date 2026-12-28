@@ -15,7 +15,10 @@ import { useTheme } from './theme';
 /* If the phone's web engine brings the app down while the scene opens, the mark is still there at the next start:
    Kamo is then a picture, and the scene is tried again after an app update or a week. */
 const MARK = 'kamo-scene', VER = app.expo.version;
-const fell = () => { const [v, t] = (disk.get(MARK) || '').split('|'); return v === VER && Date.now() - +t < 7 * 864e5; };
+// Leaving the app while the scene opens (or a permission question on top of it) is no proof, so that counts only the second time.
+let doubt = false;
+const fell = () => { const [v, t, away] = (disk.get(MARK) || '').split('|'), hit = v === VER && Date.now() - +t < 7 * 864e5; doubt = hit && !!away; return hit && !doubt; };
+const mark = (away = false) => disk.set(MARK, `${VER}|${Date.now()}${away && !doubt ? '|away' : ''}`);
 let broken: boolean | null = null;
 /** Kamo on the compass of your day: drag to turn it, tap a block to open it, tap Kamo to hear something. */
 export function Compass({ day }: { day: string }) {
@@ -24,8 +27,8 @@ export function Compass({ day }: { day: string }) {
   const next = useCallback(() => setSay(line(++n.current)), []);
   useFocusEffect(useCallback(() => { setHere(true); return () => setHere(false); }, []));
   const wait = state === 'wait';
-  useEffect(() => { if (wait) disk.set(MARK, `${VER}|${Date.now()}`); return () => { if (wait) disk.set(MARK, ''); }; }, [wait]);
-  useEffect(() => { const s = AppState.addEventListener('change', (a) => { setApp(a === 'active'); if (a !== 'active') disk.set(MARK, ''); if (a === 'active') next(); }); return () => s.remove(); }, [next]);
+  useEffect(() => { if (wait) mark(); return () => { if (wait) disk.set(MARK, ''); }; }, [wait]);
+  useEffect(() => { const s = AppState.addEventListener('change', (a) => { setApp(a === 'active'); if (disk.get(MARK) && !broken) mark(a !== 'active'); if (a === 'active') next(); }); return () => s.remove(); }, [next]);
   const L = getP().life, today = day === dstr(), m = now(), [w, z] = awake(L) as [number, number], night = c.night, free = c.open;
   const list = blocks(day), first = list.find((b) => b.x && !b.x.done && (!today || b.end > m));
   const ring = [

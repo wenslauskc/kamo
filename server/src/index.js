@@ -15,6 +15,8 @@ const no = (status, type, message) => json({ type: 'error', error: { type, messa
 const num = (v, d) => (v !== '' && Number.isFinite(+v) ? +v : d);
 const meter = (env) => env.METER.get(env.METER.idFromName('all'));
 
+/** The random code the app made for itself, however its Claude library sends it. */
+const appCode = (req) => { const id = (req.headers.get('authorization') || '').replace(/^Bearer /, '') || req.headers.get('x-api-key') || ''; return /^kamo-[a-z0-9]{20,80}$/.test(id) ? id : ''; };
 /** Only what Kamo needs reaches Claude: no other model, no paid extra tools, no oversized answers. */
 export function shape(b, model) {
   if (!Array.isArray(b?.messages) || !b.messages.length || b.messages.length > 60 || b.messages.some((m) => m?.role !== 'user' && m?.role !== 'assistant')) return null;
@@ -46,8 +48,8 @@ export function counter(model, done) {
 }
 
 async function answer(req, env, ctx) {
-  const id = req.headers.get('x-api-key') || '';
-  if (!/^kamo-[a-z0-9]{20,80}$/.test(id)) return no(401, 'kamo_app', 'Please update Kamo, then try again.');
+  const id = appCode(req);
+  if (!id) return no(401, 'kamo_app', 'Please update Kamo, then try again.');
   if (+(req.headers.get('content-length') || 0) > MAX_BODY) return no(413, 'request_too_large', 'That file is too big. Try a smaller part of it.');
   const raw = await req.arrayBuffer();
   if (raw.byteLength > MAX_BODY) return no(413, 'request_too_large', 'That file is too big. Try a smaller part of it.');
@@ -63,7 +65,7 @@ async function answer(req, env, ctx) {
   try {
     r = await fetch((env.CLAUDE_URL || 'https://api.anthropic.com') + '/v1/messages', {
       method: 'POST', body: JSON.stringify(out), signal: req.signal,
-      headers: { 'content-type': 'application/json', 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', ...(out.fallbacks ? { 'anthropic-beta': 'server-side-fallback-2026-07-01' } : {}) },
+      headers: { 'content-type': 'application/json', authorization: 'Bearer ' + env.ANTHROPIC_API_KEY, 'anthropic-version': '2026-10-21', ...(out.fallbacks ? { 'anthropic-beta': 'server-side-fallback-2026-07-01' } : {}) },
     });
   } catch { return no(503, 'kamo_busy', 'Claude is busy. Try again in a minute.'); }
   if (!r.ok || !r.body) {
@@ -80,8 +82,8 @@ async function answer(req, env, ctx) {
 }
 
 async function report(req, env) {
-  const id = req.headers.get('x-api-key') || '';
-  if (!/^kamo-[a-z0-9]{20,80}$/.test(id) || +(req.headers.get('content-length') || 0) > 60000) return no(400, 'invalid_request_error', 'That did not send.');
+  const id = appCode(req);
+  if (!id || +(req.headers.get('content-length') || 0) > 60000) return no(400, 'invalid_request_error', 'That did not send.');
   const b = await req.json().catch(() => null), s = (v, n) => String(v ?? '').slice(0, n);
   if (!b?.text) return no(400, 'invalid_request_error', 'That did not send.');
   return (await meter(env).report(await hash(id), s(b.why, 60), s(b.note, 1000), s(b.text, 12000))) ? json({ ok: true }) : no(429, 'kamo_limit', 'Thank you. That’s enough reports for today.');
