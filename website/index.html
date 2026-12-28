@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kamo study partner</title>
+<meta name="claude:search" content="Kamo is an AI study partner that plans study around a person's real life. A 3D chameleon sits inside a 24-hour ring showing sleep, classes, work and study for the day. Four places: Today, Plan (week and exams), Learn, Ask. Students describe their week, get a timetable that re-plans when life changes, save calendar reminders, add their own syllabus and exam papers for a plan to tackle each one, read short lessons, ask Kamo questions, and run focus sessions. Also: study planner, timetable maker, AI tutor, homework helper.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400..700&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css" rel="stylesheet">
+<link href="style.css" rel="stylesheet">
+</head>
+<body>
+<canvas id="stage3" aria-label="Kamo the chameleon inside a ring showing your day" role="img"></canvas>
+<header id="hd"><button class="logo" data-go="today">Kamo</button><nav id="nav" aria-label="Main"></nav><div class="hr"><button class="pill" id="tpill" data-go="focus" hidden></button><button type="button" class="ic" data-i="sliders" aria-label="My life" title="My life" data-go="setup"></button></div></header>
+<main>
+<section class="view" id="v-today">
+ <div class="lead"><p class="when" id="td"></p><h1 id="th"></h1><p class="big-p" id="tw"></p><div class="row" id="tb"></div><div id="tm"></div></div>
+ <div class="hero" data-free></div>
+ <div class="side"><div class="agenda" id="ag"></div><div class="strip glass" id="strip" role="group" aria-label="Day"></div></div>
+ <div class="talkbar"><button type="button" class="ic plus" data-i="plus" aria-label="Add or change something" title="Add or change something" data-a="more" id="quick"></button><form id="tf" class="glass"><input id="ti" aria-label="Tell Kamo what changed" placeholder="What changed today?" autocomplete="off" maxlength="600"><button class="ic go" data-i="up" aria-label="Send" title="Send"></button></form></div>
+</section>
+
+<section class="view" id="v-setup"><div class="sheet flow"><div class="steps" id="sts" role="group" aria-label="Steps"></div><div class="scroll-y" id="su"></div><div class="row end" id="sf"></div></div><div data-free></div></section>
+
+<section class="view" id="v-week"><div class="sheet wk"><div class="row wkh"><div class="tabs"><button aria-current="true">Week</button><button data-go="exams">Exams</button></div><div class="row push"><button class="ic" id="wbell" data-a="remind" aria-label="Reminders"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 10a6 6 0 0 1 12 0c0 6 2.5 7 2.5 7h-17S6 16 6 10M10 20.5a2.2 2.2 0 0 0 4 0"/></svg></button><button type="button" class="ic" data-i="refresh" aria-label="Re-plan" title="Re-plan" data-a="replan"></button><button type="button" class="ic go" data-i="plus" aria-label="Add something" title="Add something" data-a="addev"></button></div></div><div class="row wn"><p class="mute" id="wt"></p><button class="ic bare" data-i="left" data-a="wprev" aria-label="Earlier week" title="Earlier week"></button><button class="ic bare" data-i="right" data-a="wnext" aria-label="Later week" title="Later week"></button></div><div class="strip only-s" id="wstrip"></div><div class="scroll-y" id="wg"></div></div><aside><div data-free></div><div class="sheet sums" id="ws"></div></aside></section>
+
+<section class="view" id="v-exams"><div class="sheet pr"><div class="scroll-y form" id="xl"></div>
+ <form id="xf" class="form scroll-y" hidden><button type="button" class="ic" data-i="back" aria-label="Back" title="Back" data-a="xlist"></button><h1>Add an exam paper</h1>
+ <div class="drop"><button type="button" class="btn alt" data-a="xpick">Choose PDF or photos</button><span id="xfiles" class="mute">Any length. Kamo reads every page.</span></div>
+ <textarea id="xtxt" rows="3" maxlength="400000" aria-label="Paste the paper" placeholder="Paste the questions or instructions (optional)"></textarea>
+ <div class="two"><label>Subject<input id="xsub" list="xsubs" required maxlength="60" placeholder="Type your subject"></label><label>Paper name<input id="xname" maxlength="60" placeholder="Paper 1"></label></div><datalist id="xsubs"></datalist>
+ <div class="two"><label>Exam date<input type="date" id="xdate"></label><label>Starts<input type="time" id="xstart" value="09:00"></label></div>
+ <div class="two"><label>Minutes allowed<input type="number" id="xdur" min="15" max="480" inputmode="numeric" placeholder="180"></label><label>Total marks<input type="number" id="xmarks" min="1" max="1000" inputmode="numeric" placeholder="100"></label></div>
+ <button class="btn" id="xgo">Plan how to tackle it</button></form>
+ <form id="yf" class="form scroll-y" hidden><button type="button" class="ic" data-i="back" aria-label="Back" title="Back" data-a="xlist"></button><h1>Add a syllabus</h1>
+ <div class="two"><label>Exam body or school<input id="ybody" maxlength="60" placeholder="Type any name"></label><label>Subject<input id="ysub" list="xsubs" maxlength="60" placeholder="Any subject"></label></div>
+ <div class="drop"><button type="button" class="btn alt" data-a="xpick">Read it from a PDF or photos</button><span id="yfiles" class="mute">Any length. Kamo picks out the topics for you to check.</span></div>
+ <label>Topics, one per line<textarea id="ytxt" rows="8" maxlength="20000" placeholder="Type or paste your topics"></textarea></label><button class="btn" id="ygo">Save syllabus</button></form>
+ <div id="xr" hidden><div class="desk" id="xrd" aria-hidden="true"></div><div role="status"><h2 id="xrt"></h2><p class="mute" id="xrp"></p></div><div class="track"><i id="xrb"></i></div><div class="found" id="xrc" aria-hidden="true"></div><button type="button" class="link" data-a="xstop">Stop</button></div>
+ <input type="file" id="xfile" accept="application/pdf,image/*,text/plain" multiple hidden></div><div data-free></div></section>
+
+<section class="view" id="v-learn"><div class="lead"><h1>What do you want to understand?</h1><form id="hf" class="ask glass"><input id="ht" aria-label="Topic to learn" placeholder="Any topic" autocomplete="off" maxlength="300"><button class="ic go" data-i="next" aria-label="Teach me" title="Teach me"></button></form><div id="subs" hidden></div><div class="rows scroll-y" id="car" aria-label="Lessons"></div></div><div data-free></div></section>
+
+<section class="view" id="v-practise"><div class="sheet pr"><div class="scroll-y" id="pm"></div>
+ <form id="qf" class="form scroll-y" hidden><button type="button" class="ic" data-i="back" aria-label="Back" title="Back" data-a="pmenu"></button><h1>Quiz me</h1><textarea id="qt" rows="4" maxlength="12000" aria-label="Topic or notes" placeholder="A topic, or paste a page of your notes"></textarea><label id="qsl" hidden>Which module is this for?<select id="qs"></select></label><div class="two"><label>Questions<select id="qn"><option>5</option><option>10</option><option>15</option></select></label><label>Difficulty<select id="qd"><option>Warm up</option><option selected>Just right</option><option>Exam hard</option></select></label></div><button class="btn" id="qgo">Make my quiz</button></form>
+ <div class="scroll-y" id="tc" hidden></div></div><div data-free></div></section>
+
+<section class="view" id="v-talk"><div data-free></div><div class="sheet chat"><div class="row"><div class="seg" id="modes" role="group" aria-label="How Kamo helps"></div><button type="button" class="ic push" data-i="edit" aria-label="New chat" title="New chat" data-a="newchat"></button></div><div id="log" class="scroll-y" aria-live="polite"></div>
+ <form class="composer" id="cf"><div id="pic" class="row" hidden></div><textarea id="ct" rows="1" aria-label="Your message" maxlength="12000"></textarea><div class="row"><button type="button" class="ic bare" data-i="camera" aria-label="Add a photo" title="Add a photo" id="photo"></button><input id="file" type="file" accept="image/*" hidden><button class="ic go push" id="send" data-i="up" aria-label="Send" title="Send"></button></div></form></div></section>
+
+<section class="view" id="v-focus"><div class="lead"><p class="when" id="fl"></p><h1 id="ft">Focus</h1><div id="clock">25:00</div><div class="track"><i id="prog"></i></div><div class="seg" id="fm" role="group" aria-label="Length"></div><div class="row fr"><button type="button" class="ic go huge" data-i="play" aria-label="Start" title="Start" id="fgo"></button><button type="button" class="ic large" data-i="check" aria-label="I’m finished" title="I’m finished" id="fend" hidden></button><button type="button" class="ic large" data-i="book" aria-label="Read about it with Kamo" title="Read about it with Kamo" id="fhelp" hidden></button></div></div><div data-free></div></section>
+
+<section class="view" id="v-play"><div class="sheet lesson"><div class="ptop"><button class="ic" data-a="quit" aria-label="Close">✕</button><div class="prog" role="progressbar" aria-label="Lesson progress" id="pb"><i></i></div><button class="ic" data-a="mute" id="mute" aria-label="Sound"></button></div><p class="when" id="pt0"></p><div class="step scroll-y" id="step"></div><div class="foot" id="foot"></div></div><div data-free></div></section>
+</main>
+<div id="pins"></div><div id="bub" role="status" hidden></div><dialog id="dlg"></dialog><svg id="fx" aria-hidden="true"></svg><div id="toast" role="status" hidden></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="bank.js"></script><script src="lessons.js"></script><script src="stage.js"></script><script src="blocks.js"></script><script src="app.js"></script>
+</body></html>

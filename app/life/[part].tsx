@@ -1,0 +1,104 @@
+import { useState } from 'react';
+import { View } from 'react-native';
+import { router, useLocalSearchParams } from 'expo-router';
+import { ArrowLeft, Check, Download, Plus, Trash2, Upload, WandSparkles } from 'lucide-react-native';
+import { exportBackup, importBackup } from '@/core/backup';
+import { hasKey, model, MODELS, setKey, setModel, why, type ModelKey } from '@/core/claude';
+import { change, commit, hm, level, pday, replan, setLife, setProfile, toast, useKamo } from '@/core/data';
+import { remindMin, setRemind } from '@/core/remind';
+import { readWeek } from '@/core/teach';
+import type { Life, Wall } from '@/core/types';
+import { Bar, Btn, Choice, Field, Icon, Page, Press, Row, Swatch, T, TimeField } from '@/ui/kit';
+import { openSheet } from '@/ui/nav';
+import { DN } from '@/ui/sheets';
+import { useTheme, WALLS } from '@/ui/theme';
+
+const Head = ({ t, right }: { t: string; right?: React.ReactNode }) => <Bar left={<Icon icon={ArrowLeft} label="Back" tone="plain" onPress={() => router.back()} />} right={right} key={t} />;
+export const days = (f: { days?: number[]; date?: string }) => { const d = [...(f.days || [])].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)).join(); return f.date ? pday(f.date).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : d === '1,2,3,4,5' ? 'Weekdays' : d === '1,2,3,4,5,6,0' ? 'Every day' : d === '6,0' ? 'Weekends' : d.split(',').map((x) => DN[+x].slice(0, 3)).join(', '); };
+export function WeekRows() {
+  const { P } = useKamo(), l = P.fixed.filter((f) => !f.ex);
+  return <View>{l.map((f, i) => <Row key={f.id} title={f.t} note={`${days(f)}, ${hm(f.start)} to ${hm(f.end)}`} last={i === l.length - 1} onPress={() => openSheet('event', { id: f.id })} />)}</View>;
+}
+const PARTS: Record<string, () => React.JSX.Element> = { day: Day, week: Week, subjects: Subjects, reminders: Reminders, claude: Claude, look: Look, backup: Backup };
+export default function Part() { const { part } = useLocalSearchParams<{ part: string }>(), C = PARTS[part] || Day; return <C />; }
+
+function Day() {
+  const { P } = useKamo(), [L, set] = useState<Life>(P.life), up = (x: Partial<Life>) => set((o) => ({ ...o, ...x }));
+  const save = () => { router.back(); change('Your week was planned again', () => { const { ready: _, light: __, ...x } = L; setLife(x); replan(); }); };
+  return (
+    <Page head={<Head t="day" right={<Icon icon={Check} label="Save" tone="solid" onPress={save} />} />}>
+      <T k="hero">My day</T>
+      <View style={{ gap: 24, marginTop: 22 }}>
+        <View style={{ flexDirection: 'row', gap: 12 }}><TimeField label="I wake at" value={L.wake} onChange={(wake) => up({ wake })} /><TimeField label="Asleep by" value={L.sleep} onChange={(sleep) => up({ sleep })} /></View>
+        <Choice label="I think best in the" options={[['morning', 'Morning'], ['afternoon', 'Afternoon'], ['evening', 'Evening'], ['night', 'Night']]} value={L.best} onChange={(best) => up({ best })} />
+        <Choice label="One session" options={[[25, '25 min'], [45, '45 min'], [60, '1 hour'], [90, '90 min']]} value={L.len} onChange={(len) => up({ len })} />
+        <Choice label="Most in a day" options={[[60, '1 h'], [120, '2 h'], [180, '3 h'], [240, '4 h'], [360, '6 h']]} value={L.max} onChange={(max) => up({ max })} />
+        <Choice label="Day off" options={[[-1, 'None'], [6, 'Saturday'], [0, 'Sunday'], [5, 'Friday']]} value={L.off} onChange={(off) => up({ off })} />
+      </View>
+    </Page>
+  );
+}
+function Week() {
+  const { P } = useKamo(), [t, setT] = useState(''), [busy, setBusy] = useState(false);
+  const read = async () => { if (!t.trim()) return; if (!hasKey()) return openSheet('key'); setBusy(true); try { let n = 0; n = await readWeek(t); if (n) { replan(); commit(); setT(''); toast(`${n} added`); } else toast('I couldn’t find any times in that.'); } catch (e) { toast(why(e)); } setBusy(false); };
+  return (
+    <Page head={<Head t="week" right={<Icon icon={Plus} label="Add" onPress={() => openSheet('event')} />} />}>
+      <T k="hero">My week</T><T mute style={{ marginTop: 6 }}>Kamo never plans study over these.</T>
+      <View style={{ marginTop: 14 }}><WeekRows /></View>
+      <View style={{ marginTop: 26, gap: 12 }}><Field label={P.fixed.length ? 'Or tell Kamo what else is on' : 'Tell Kamo about your week'} value={t} onChangeText={setT} multiline placeholder="Lectures 8 to 1 on weekdays, church Sunday 9 to 12" />{t.trim() ? <View style={{ alignSelf: 'flex-start' }}><Btn icon={WandSparkles} label="Put it in" busy={busy} onPress={read} /></View> : null}</View>
+    </Page>
+  );
+}
+function Subjects() {
+  const { P } = useKamo();
+  return (
+    <Page head={<Head t="subjects" right={<Icon icon={Plus} label="Add a subject" onPress={() => openSheet('subject')} />} />}>
+      <T k="hero">Subjects</T>
+      <View style={{ marginTop: 14 }}>{P.subs.length ? P.subs.map((s, i) => <Row key={s.id} left={<Swatch color={s.color} />} title={s.name} note={s.topics.length ? `${s.topics.length} topic${s.topics.length > 1 ? 's' : ''}` : 'No topics yet'} last={i === P.subs.length - 1} onPress={() => openSheet('subject', { id: s.id })} />) : <T mute>None yet. Add the first with the plus.</T>}</View>
+    </Page>
+  );
+}
+function Reminders() {
+  useKamo();
+  return <Page head={<Head t="r" />}><T k="hero">Reminders</T><T mute style={{ marginTop: 6 }}>Before study, the evening before an exam, and an hour before it.</T><View style={{ marginTop: 24 }}><Choice label="Remind me before study" options={[[0, 'When it starts'], [10, '10 min'], [30, '30 min'], [60, '1 hour']]} value={remindMin()} onChange={(al) => { setRemind({ al }); commit(); }} /></View></Page>;
+}
+function Claude() {
+  const [m, setM] = useState(model());
+  return (
+    <Page head={<Head t="c" />}>
+      <T k="hero">Claude</T><T mute style={{ marginTop: 6 }}>You pay Anthropic for what you use. The cheapest costs far less and suits quick questions.</T>
+      <View style={{ gap: 28, marginTop: 24, alignItems: 'flex-start' }}>
+        <Choice label="Which Claude?" options={Object.entries(MODELS).map(([v, x]) => [v as ModelKey, x.label])} value={m} onChange={(v) => { setModel(v); setM(v); commit(); }} />
+        <Btn icon={Trash2} tone="soft" label="Remove my key" onPress={() => { setKey(''); commit(); router.back(); toast('Your key was removed from this phone'); }} />
+      </View>
+    </Page>
+  );
+}
+function Look() {
+  const { S } = useKamo(), c = useTheme(), [b, setB] = useState(S.profile.board || '');
+  return (
+    <Page head={<Head t="l" />}>
+      <T k="hero">Me and the look</T>
+      <View style={{ gap: 26, marginTop: 22 }}>
+        <Choice label="I’m in" options={LEVELS} value={level()} onChange={(v) => { setProfile({ level: v }); commit(); }} />
+        <Field label="School or exam body, if you like" value={b} onChangeText={setB} onEndEditing={() => { setProfile({ board: b.trim() }); commit(); }} onBlur={() => { setProfile({ board: b.trim() }); commit(); }} maxLength={60} placeholder="IAC" />
+        <View style={{ gap: 10 }}><T k="small">Background</T>
+          <View style={{ flexDirection: 'row', gap: 14 }}>{(Object.keys(WALLS) as Wall[]).map((w) => { const on = (S.profile.wall || 'mist') === w; return <Press key={w} label={WALLS[w][0]} selected={on} onPress={() => { setProfile({ wall: w }); commit(); }} style={{ alignItems: 'center', gap: 6 }}><View style={{ width: 62, height: 62, borderRadius: 31, backgroundColor: WALLS[w][c.dark ? 2 : 1], borderWidth: on ? 3 : 1, borderColor: on ? c.ink : c.free, alignItems: 'center', justifyContent: 'center' }}>{on ? <Check size={24} color={c.ink} strokeWidth={2.6} /> : null}</View><T k="small">{WALLS[w][0]}</T></Press>; })}</View>
+        </View>
+      </View>
+    </Page>
+  );
+}
+export const LEVELS: [string, string][] = [['primary', 'Primary'], ['high', 'High school'], ['diploma', 'Diploma'], ['uni', 'University']];
+function Backup() {
+  const load = async () => { try { const n = await importBackup(); if (n != null) { toast(n ? `${n} things brought in` : 'You already have all of it'); } } catch { toast('That isn’t a Kamo backup.'); } };
+  return (
+    <Page head={<Head t="b" />}>
+      <T k="hero">Backup</T><T mute style={{ marginTop: 6 }}>Everything is kept on this phone. Save a copy now and then, or use one to move between the website and the app.</T>
+      <View style={{ marginTop: 18 }}>
+        <Row title="Save a copy" note="kamo-backup.json" onPress={() => exportBackup().catch(() => toast('That didn’t save. Please try again.'))} right={<Icon icon={Upload} label="Save a copy" tone="plain" onPress={() => exportBackup().catch(() => toast('That didn’t save. Please try again.'))} />} />
+        <Row title="Bring one in" note="Nothing you have is lost" onPress={load} last right={<Icon icon={Download} label="Bring a copy in" tone="plain" onPress={load} />} />
+      </View>
+    </Page>
+  );
+}

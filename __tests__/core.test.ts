@@ -1,0 +1,88 @@
+jest.mock('../core/storage', () => { const m = new Map(); return { disk: { get: (k: string) => m.get(k) ?? null, set: (k: string, v: string) => { m.set(k, v); } } }; });
+jest.mock('expo-document-picker', () => ({})); jest.mock('expo-file-system', () => ({})); jest.mock('expo-sharing', () => ({}));
+import { READY } from '../core/ready';
+import * as K from '../core/data';
+import { backupText, mergeBackup } from '../core/backup';
+import { draw } from '../core/math';
+import { page } from '../core/lesson';
+import { bits, blocksOf, easy, plain } from '../core/text';
+import { calc } from '../core/calc';
+
+const at = (h: number, m = 0) => { jest.useFakeTimers({ now: new Date(2027, 0, 11, h, m), doNotFake: ['nextTick', 'setImmediate'] }); };
+beforeAll(() => { at(9); K.hydrate(); });
+
+describe('planner', () => {
+  test('plans around commitments, sleep and the day off', () => {
+    const cost = K.addSub('Costing', { topics: ['Break-even', 'Overheads', 'Marginal costing'] })!; K.addSub('Economics', { conf: 1.5 });
+    K.put('lec', { kind: 'fixed', t: 'Lectures', start: 480, end: 780, days: [1, 2, 3, 4, 5], made: 1 });
+    K.setLife({ ready: true, off: 0 }); K.replan(); K.commit();
+    const P = K.getP(); let n = 0;
+    for (const d in P.days) for (const x of P.days[d]) {
+      n++;
+      const day = K.pday(d).getDay();
+      expect(day).not.toBe(0);
+      expect(x.start).toBeGreaterThanOrEqual(P.life.wake); expect(x.end).toBeLessThanOrEqual(P.life.sleep);
+      if (day > 0 && day < 6) expect(x.end <= 480 || x.start >= 780).toBe(true);
+    }
+    expect(n).toBeGreaterThan(8);
+    const mins = (id: string) => Object.values(P.days).flat().filter((x) => x.sub === id).reduce((a, x) => a + x.end - x.start, 0);
+    expect(mins(P.subs[1].id)).toBeGreaterThan(mins(cost));
+  });
+  test('an exam brings its subject forward and never plans past it', () => {
+    const id = K.saveExam(undefined, 'Costing', { date: '2027-01-18', start: 540, dur: 180, parts: [{ n: 'A', marks: 40 }, { n: 'B', marks: 60 }], topics: [{ t: 'Budgets', marks: 20 }] }); K.commit();
+    const P = K.getP(), e = P.exams.find((x) => x.id === id)!;
+    expect(Object.keys(P.days).filter((d) => P.days[d].some((x) => x.sub === e.sub)).every((d) => d <= '2027-01-18')).toBe(true);
+    const k = K.tackle(e);
+    expect(k.rows.reduce((a, r) => a + r.m, 0)).toBe(180); expect(k.rows[0].s).toBe(540);
+    expect(K.sub(e.sub).topics).toContain('Budgets');
+  });
+  test('ticking off, missing, a tired day, undo', () => {
+    const T = K.dstr(), P = K.getP(), x = K.dayOf(T)[0], b = K.snap();
+    K.finish(T, x.id, -1); expect(K.getP().days[T].find((y) => y.id === x.id)!.done).toBe(true);
+    K.restore(b); expect(K.getP().days[T].find((y) => y.id === x.id)!.done).toBeFalsy();
+    K.change('', () => { K.light(T); K.replan(); });
+    expect(K.dayOf(T).length).toBeLessThanOrEqual(1);
+    K.restore(b);
+    at(23, 30); expect(K.missed().length).toBeGreaterThan(0); K.refit(); expect(K.missed().length).toBe(0); at(9);
+    expect(P.subs.length).toBe(2);
+  });
+  test('quiz answers move weak topics forward', () => {
+    const s = K.getP().subs.find((x) => x.name === 'Economics')!, c0 = s.conf;
+    K.put(s.id, { ...K.getS().items[s.id], topics: ['Demand', 'Supply', 'Elasticity'] }); K.replan();
+    K.record(s.id, [0, 1, 2, 3, 4].map(() => ({ topic: 'Elasticity', ok: false })));
+    const list = Object.keys(K.getP().days).sort().flatMap((d) => K.getP().days[d]).filter((x) => x.sub === s.id && !x.done && !x.gone);
+    expect(list[0].topic).toBe('Elasticity'); expect(K.sub(s.id).conf).toBeLessThanOrEqual(c0);
+  });
+  test('survives closing: same data after reading the disk again', () => { const a = JSON.stringify(K.getS().items); K.hydrate(); expect(JSON.stringify(K.getS().items)).toBe(a); });
+});
+describe('backup', () => {
+  test('goes out and comes back, and refuses other files', () => {
+    K.put('l1', { kind: 'lesson', t: 'Demand', md: 'Price up, demand down.\n## Remember\n- It slopes down', made: 1 });
+    const t = backupText(), b = JSON.parse(t);
+    expect(b.kamo).toBe(1); expect(b.items.l1.steps.length).toBe(2);
+    expect(mergeBackup(t)).toBe(0);
+    b.items.zz = { kind: 'subj', name: 'Law', conf: 3, u: 9e15, made: 2 };
+    expect(mergeBackup(JSON.stringify(b))).toBe(1); expect(K.getP().subs.some((s) => s.name === 'Law')).toBe(true);
+    expect(() => mergeBackup('{"a":1}')).toThrow(); expect(() => mergeBackup('no')).toThrow();
+  });
+});
+describe('text and maths', () => {
+  test('every formula in the ready lessons can be drawn', () => {
+    let n = 0;
+    for (const l of Object.values(READY) as any[]) for (const b of blocksOf(page(l)) as any[]) {
+      if (b.k === 'math') { n++; expect(draw(b.t, true)).not.toBeNull(); }
+      for (const x of b.bits || []) if (x.math) { n++; expect(easy(x.t) || draw(x.t)).toBeTruthy(); }
+      expect(JSON.stringify(b)).not.toMatch(/undefined/);
+    }
+    expect(n).toBeGreaterThan(10);
+  });
+  test('no raw LaTeX reaches the reader', () => {
+    expect(plain('\\frac{Cost - Salvage}{5}')).toBe('(Cost - Salvage) / (5)');
+    expect(plain('6CO_2 \\rightarrow C_6H_{12}O_6')).toBe('6CO₂ → C₆H₁₂O₆');
+    expect(draw('\\bad{')).toBeNull();
+    expect(bits('costs $5 and $6').map((b) => b.t).join('')).toBe('costs $5 and $6');
+    expect(blocksOf('Then \\[ x = \\frac{1}').at(-1)!.k).toBe('wait');
+    expect(blocksOf('\\[\\text{Annual depreciation}=\\frac{C-S}{n}\\]')[0].k).toBe('math');
+  });
+  test('graph formulas are read, never run', () => { expect(calc('a*x^2+1')({ a: 2, x: 3 })).toBe(19); expect(calc('fetch(1)')({})).toBeNaN(); });
+});
