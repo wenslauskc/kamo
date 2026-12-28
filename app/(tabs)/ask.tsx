@@ -13,7 +13,7 @@ import type { Msg } from '@/core/types';
 import { useKeyboard, useQuit } from '@/ui/hooks';
 import { Kamo } from '@/ui/Kamo';
 import { Bar, Dots, Icon, Row, T, buzz } from '@/ui/kit';
-import { openSheet } from '@/ui/nav';
+import { SITE, toSite } from '@/ui/site';
 import { pickPhotos, takePhoto, type Picked } from '@/ui/pick';
 import { Md } from '@/ui/Rich';
 import { F, useTheme } from '@/ui/theme';
@@ -25,7 +25,7 @@ export default function Ask() {
   const send = async (q = t) => {
     const text = q.trim() || (pic ? 'Help me with this.' : '');
     if (!text || live != null) return;
-    if (!hasKey()) return openSheet('key', { q: text });
+    if (!hasKey()) { setT(''); return toSite(text); }
     const p = pic, hist: Msg[] = [...useChat.getState().list, { role: 'user', content: text, pic: p?.uri }];
     setChat(hist); setT(''); setPic(null); setLive(''); stick.current = true;
     const before = snap(); let changed = false, seen = '';
@@ -53,6 +53,7 @@ export default function Ask() {
           <View>
             {up ? null : <View style={{ alignItems: 'center', marginTop: 4 }}><Kamo width={230} /></View>}
             <T k="head" style={{ marginTop: 14 }}>A question, a photo of one, or a change to your week.</T>
+            {!hasKey() && SITE ? <T mute style={{ marginTop: 6 }}>Kamo’s website opens to answer. Your question is copied, so just paste it.</T> : null}
             <View style={{ marginTop: 6 }}>{ideas.map((q, n) => <Row key={q} title={q} last={n === 2} onPress={() => send(q)} />)}</View>
           </View>
         ) : null}

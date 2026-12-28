@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Linking, Share, View } from 'react-native';
+import { Share, View } from 'react-native';
 import { router } from 'expo-router';
 import * as Clipboard from 'expo-clipboard';
 import { BookOpen, CalendarPlus, Camera, Check, ClipboardPaste, FileText, Frown, GraduationCap, Image as Img, Meh, Moon, Play, MessageCircle, Globe, Smartphone, SkipForward, Smile, Timer, Trash2, X, type LucideIcon } from 'lucide-react-native';
@@ -12,6 +12,7 @@ import { Btn, Choice, DateField, Dots, Field, Icon, Press, Row, Sheet, T, TimeFi
 import { Kamo } from './Kamo';
 import { closeSheet, openSheet, useSheet } from './nav';
 import { pickFile, pickPhotos, takePhoto, type Picked } from './pick';
+import { SITE, toSite } from './site';
 import { useTheme } from './theme';
 
 const DAYS: [number, string][] = [[1, 'M'], [2, 'T'], [3, 'W'], [4, 'T'], [5, 'F'], [6, 'S'], [0, 'S']];
@@ -200,11 +201,8 @@ function FeelSheet({ open, a }: P) {
   return <Sheet open={open} onClose={closeSheet} title="How did it go?" note="Hard subjects get more of your time."><Feel onPick={(n) => { closeSheet(); finish(a.d, a.id, n); }} /></Sheet>;
 }
 
-/** The website, where the student is already signed in to Claude. Set when building; left out, the choice is not shown. */
-const SITE = process.env.EXPO_PUBLIC_KAMO_SITE || '';
 const LV: Record<string, string> = { primary: 'primary school', high: 'high school', diploma: 'diploma', uni: 'university' };
 const handOver = async (q: string) => { try { await Share.share({ message: `${q}\n\nI’m a ${LV[level()] || ''} student. Please explain it simply, one step at a time.` }); closeSheet(); } catch { toast('That didn’t open. Please try again.'); } };
-const toSite = async (q?: string) => { try { if (q) await Clipboard.setStringAsync(q); await Linking.openURL(SITE); closeSheet(); if (q) toast('Question copied. Paste it under Ask.'); } catch { toast('That didn’t open. Please try again.'); } };
 
 function NameSheet({ open }: P) {
   const [n, setN] = useState(myName()), save = () => { setProfile({ name: n.trim() }); commit(); buzz.good(); closeSheet(); };
@@ -219,7 +217,7 @@ function KeySheet(p: P) {
     <Sheet open={p.open} onClose={closeSheet} title={q ? 'Where should Claude answer?' : 'Ways to ask'}>
       <View>
         {q ? <Row left={<MessageCircle size={22} color={c.ink} />} title="In the Claude app" note="Uses your own Claude account. Pick Claude from the list." onPress={() => handOver(q)} /> : null}
-        {SITE ? <Row left={<Globe size={22} color={c.ink} />} title="On the Kamo website" note="Works as it always has, with your Claude account." onPress={() => toSite(q)} /> : null}
+        {SITE ? <Row left={<Globe size={22} color={c.ink} />} title="On the Kamo website" note="Opens here, with your own Claude account. No key." onPress={() => { closeSheet(); toSite(q); }} /> : null}
         <Row left={<Smartphone size={22} color={c.ink} />} title="Here, inside Kamo" note="Needs a paid Claude key, set up once." onPress={() => setInside(true)} last />
       </View>
     </Sheet>

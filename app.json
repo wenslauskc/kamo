@@ -2,7 +2,7 @@
   "expo": {
     "name": "Kamo",
     "slug": "kamo",
-    "version": "1.1.1",
+    "version": "1.1.2",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -11,9 +11,9 @@
     "ios": { "supportsTablet": true, "bundleIdentifier": "study.kamo.app" },
     "android": {
       "package": "study.kamo.app",
-      "versionCode": 3,
+      "versionCode": 4,
       "allowBackup": false,
-      "adaptiveIcon": { "backgroundColor": "#2148c7", "backgroundImage": "./assets/icon-back.png", "foregroundImage": "./assets/icon-front.png", "monochromeImage": "./assets/icon-mono.png" },
+      "adaptiveIcon": { "backgroundColor": "#000000", "backgroundImage": "./assets/icon-back.png", "foregroundImage": "./assets/icon-front.png", "monochromeImage": "./assets/icon-mono.png" },
       "predictiveBackGestureEnabled": false,
       "permissions": ["android.permission.USE_EXACT_ALARM"],
       "blockedPermissions": ["android.permission.SYSTEM_ALERT_WINDOW", "android.permission.RECORD_AUDIO"]
