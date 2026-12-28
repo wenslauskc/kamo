@@ -83,9 +83,8 @@ function Look() {
   const { S } = useKamo(), c = useTheme(), [b, setB] = useState(S.profile.board || '');
   return (
     <Page head={<Head t="l" />}>
-      <T k="hero">My name and look</T>
+      <T k="hero">School and background</T>
       <View style={{ gap: 26, marginTop: 22 }}>
-        <NameField />
         <Choice label="I’m in" options={LEVELS} value={level()} onChange={(v) => { setProfile({ level: v }); commit(); }} />
         <Field label="School or exam body, if you like" value={b} onChangeText={setB} onEndEditing={() => { setProfile({ board: b.trim() }); commit(); }} onBlur={() => { setProfile({ board: b.trim() }); commit(); }} maxLength={60} placeholder="IAC" />
         <View style={{ gap: 10 }}><T k="small">Background</T>

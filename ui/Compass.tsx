@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Pressable, View, useWindowDimensions } from 'react-native';
-import Constants from 'expo-constants';
 import { router, useFocusEffect } from 'expo-router';
 import Animated, { FadeInDown } from 'react-native-reanimated';
+import app from '@/app.json';
 import { awake, blocks, dstr, getP, now } from '@/core/data';
 import { line } from '@/core/lines';
 import { disk } from '@/core/storage';
@@ -14,7 +14,7 @@ import { useTheme } from './theme';
 
 /* If the phone's web engine brings the app down while the scene opens, the mark is still there at the next start:
    Kamo is then a picture, and the scene is tried again after an app update or a week. */
-const MARK = 'kamo-scene', VER = String(Constants.expoConfig?.version || '');
+const MARK = 'kamo-scene', VER = app.expo.version;
 const fell = () => { const [v, t] = (disk.get(MARK) || '').split('|'); return v === VER && Date.now() - +t < 7 * 864e5; };
 let broken: boolean | null = null;
 /** Kamo on the compass of your day: drag to turn it, tap a block to open it, tap Kamo to hear something. */

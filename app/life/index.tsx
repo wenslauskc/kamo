@@ -1,6 +1,7 @@
 import { Switch, View } from 'react-native';
 import { router } from 'expo-router';
-import { ArrowLeft, Bell, BookOpen, CalendarClock, HardDriveDownload, Palette, Sparkles, Sun, type LucideIcon } from 'lucide-react-native';
+import { ArrowLeft, Bell, BookOpen, CalendarClock, HardDriveDownload, Palette, Sparkles, Sun, UserRound, type LucideIcon } from 'lucide-react-native';
+import app from '@/app.json';
 import { hasKey, model, MODELS } from '@/core/claude';
 import { hm, commit, toast, useKamo } from '@/core/data';
 import { allow, remindMin, remindOn, setRemind } from '@/core/remind';
@@ -16,14 +17,16 @@ export default function Life() {
     <Page head={<Bar left={<Icon icon={ArrowLeft} label="Back" tone="plain" onPress={() => router.back()} />} />}>
       <T k="hero" style={{ marginBottom: 12 }}>My life</T>
       <View>
+        <Row left={<Lead icon={UserRound} />} title="My name" note={S.profile.name || 'Tell Kamo what to call you'} onPress={() => openSheet('name')} />
         <Row left={<Lead icon={Sun} />} title="My day" note={`Up at ${hm(L.wake)}, asleep by ${hm(L.sleep)}`} onPress={() => router.push('/life/day')} />
         <Row left={<Lead icon={CalendarClock} />} title="My week" note={n(fixed.length, 'commitment')} onPress={() => router.push('/life/week')} />
         <Row left={<Lead icon={BookOpen} />} title="Subjects" note={P.subs.map((s) => s.name).join(', ') || 'None yet'} onPress={() => router.push('/life/subjects')} />
         <Row left={<Lead icon={Bell} />} title="Reminders" note={remindOn() ? (remindMin() ? `${remindMin()} min before` : 'When it starts') : 'Off'} onPress={() => router.push('/life/reminders')} right={<Switch accessibilityLabel="Reminders" value={remindOn()} onValueChange={flip} trackColor={{ true: c.blue, false: c.line }} thumbColor="#fff" />} />
-        <Row left={<Lead icon={Sparkles} />} title="Claude" note={hasKey() ? `Connected, ${MODELS[model()].label.toLowerCase()}` : 'Connect for lessons and answers'} onPress={() => (hasKey() ? router.push('/life/claude') : openSheet('key'))} />
-        <Row left={<Lead icon={Palette} />} title="My name and look" note={`${S.profile.name || 'Add your name'}, ${((WALLS as any)[S.profile.wall]?.[0] || 'Mist').toLowerCase()} background`} onPress={() => router.push('/life/look')} />
+        <Row left={<Lead icon={Sparkles} />} title="Claude" note={hasKey() ? `Connected, ${MODELS[model()].label.toLowerCase()}` : 'Ways to ask'} onPress={() => (hasKey() ? router.push('/life/claude') : openSheet('key'))} />
+        <Row left={<Lead icon={Palette} />} title="School and background" note={(WALLS as any)[S.profile.wall]?.[0] || 'Mist'} onPress={() => router.push('/life/look')} />
         <Row left={<Lead icon={HardDriveDownload} />} title="Backup" note="Move your plan to or from the website" onPress={() => router.push('/life/backup')} last />
       </View>
+      <T k="small" mute style={{ marginTop: 18 }}>Kamo {app.expo.version}</T>
     </Page>
   );
 }
