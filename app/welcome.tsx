@@ -9,7 +9,7 @@ import { allow, setRemind } from '@/core/remind';
 import { Kamo } from '@/ui/Kamo';
 import { Bar, Btn, Choice, Field, Icon, Page, Row, Swatch, T, TimeField, buzz, useEnter } from '@/ui/kit';
 import { openSheet } from '@/ui/nav';
-import { LEVELS, WeekRows } from './life/[part]';
+import { Dawn, LEVELS, WeekRows } from './life/[part]';
 
 /** Three short steps, then a real timetable. */
 export default function Welcome() {
@@ -45,7 +45,7 @@ export default function Welcome() {
           <View>
             <T k="hero">When are you busy?</T>
             <View style={{ flexDirection: 'row', gap: 12, marginTop: 22 }}><TimeField label="I wake at" value={L.wake} onChange={(wake) => life({ wake })} /><TimeField label="Asleep by" value={L.sleep} onChange={(sleep) => life({ sleep })} /></View>
-            <View style={{ marginTop: 22 }}><Choice label="I think best in the" options={[['morning', 'Morning'], ['afternoon', 'Afternoon'], ['evening', 'Evening'], ['night', 'Night']]} value={L.best} onChange={(best) => life({ best })} /></View>
+            <View style={{ marginTop: 22 }}><Choice label="I think best in the" options={[['early morning', 'Early morning'], ['morning', 'Morning'], ['afternoon', 'Afternoon'], ['evening', 'Evening'], ['night', 'Night']]} value={L.best} onChange={(best) => life({ best })} /><Dawn L={L} set={life} /></View>
             <View style={{ marginTop: 18 }}><WeekRows /><Row left={<Plus size={22} color="#6b7183" />} title="Add lectures, work, anything fixed" onPress={() => openSheet('event')} last /></View>
           </View>
         )}

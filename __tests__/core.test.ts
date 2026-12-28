@@ -6,6 +6,7 @@ import { backupText, mergeBackup } from '../core/backup';
 import { draw } from '../core/math';
 import { page } from '../core/lesson';
 import { bits, blocksOf, easy, plain } from '../core/text';
+import { line } from '../core/lines';
 import { calc } from '../core/calc';
 
 const at = (h: number, m = 0) => { jest.useFakeTimers({ now: new Date(2027, 0, 11, h, m), doNotFake: ['nextTick', 'setImmediate'] }); };
@@ -85,4 +86,18 @@ describe('text and maths', () => {
     expect(blocksOf('\\[\\text{Annual depreciation}=\\frac{C-S}{n}\\]')[0].k).toBe('math');
   });
   test('graph formulas are read, never run', () => { expect(calc('a*x^2+1')({ a: 2, x: 3 })).toBe(19); expect(calc('fetch(1)')({})).toBeNaN(); });
+});
+
+describe('early mornings and what Kamo says', () => {
+  test('early morning study lands before breakfast', () => {
+    at(9); K.addSub('Statistics', { topics: ['Sampling'] });
+    K.setLife({ ready: true, best: 'early morning', wake: 285, len: 45, max: 45 }); K.replan(); K.commit();
+    const P = K.getP(), all = Object.keys(P.days).filter((d) => d > K.dstr()).flatMap((d) => P.days[d]);
+    expect(all.length).toBeGreaterThan(5);
+    for (const x of all) { expect(x.start).toBeGreaterThanOrEqual(300); expect(x.end).toBeLessThanOrEqual(450); }
+  });
+  test('lines never repeat back to back and never carry gaps', () => {
+    let last = '';
+    for (const h of [5, 12, 22]) { at(h); for (let i = 0; i < 60; i++) { const l = line(i); expect(l).not.toBe(last); expect(l).not.toMatch(/undefined|NaN/); last = l; } }
+  });
 });

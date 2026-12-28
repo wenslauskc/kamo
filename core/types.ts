@@ -1,7 +1,7 @@
 export type Level = 'primary' | 'high' | 'diploma' | 'uni';
 export type Wall = 'mist' | 'pearl' | 'lilac' | 'rose';
 export interface Session { id: string; sub: string; start: number; end: number; kind: 'Learn' | 'Practise' | 'Review'; topic: string; ts?: string[]; done?: boolean; gone?: boolean; lock?: boolean; at?: number }
-export interface Life { wake: number; sleep: number; best: 'morning' | 'afternoon' | 'evening' | 'night'; len: number; max: number; off: number; light: Record<string, boolean>; ready: boolean }
+export interface Life { wake: number; sleep: number; best: 'early morning' | 'morning' | 'afternoon' | 'evening' | 'night'; len: number; max: number; off: number; light: Record<string, boolean>; ready: boolean }
 export interface Fixed { id: string; t: string; start: number; end: number; days?: number[]; date?: string; ex?: string }
 export interface Part { n: string; marks: number; note?: string; why?: string }
 export interface Topic { t: string; marks: number }

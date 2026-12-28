@@ -5,7 +5,7 @@ import { blocks, daysTo, dstr, dur, hm, left, missed, now, refit, sub, useKamo, 
 import { beginSession, useLeft } from '@/core/focus';
 import { DayList } from '@/ui/DayList';
 import { useClock } from '@/ui/hooks';
-import { Kamo } from '@/ui/Kamo';
+import { Compass } from '@/ui/Compass';
 import { Bar, Btn, Icon, Page, Row, T } from '@/ui/kit';
 import { openSheet } from '@/ui/nav';
 
@@ -17,7 +17,7 @@ export default function Today() {
   const live = next && next.d === T0 && next.x.start <= m, miss = missed().filter(({ x }) => x.id !== next?.x.id), ex = P.exams.find((e) => e.date >= T0), any = blocks(T0).length;
   return (
     <Page dock head={<Bar left={<View style={{ paddingLeft: 6 }}><T k="row" mute>{new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}</T></View>} right={<Icon icon={Settings2} label="My life" tone="plain" onPress={() => router.push('/life')} />} />}>
-      <View style={{ alignItems: 'center', marginTop: -6 }}><Kamo width={252} pose={f?.end ? 'think' : 'idle'} /></View>
+      <Compass day={next?.d || T0} />
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, marginTop: 6 }}>
         <View style={{ flex: 1 }}>
           {f ? <><T k="hero" style={{ fontVariant: ['tabular-nums'] }}>{mmss(l)}</T><T mute style={{ marginTop: 4 }}>{sub(f.sub).name}, {f.topic}</T></>

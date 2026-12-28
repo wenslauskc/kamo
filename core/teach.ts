@@ -98,7 +98,7 @@ function tools(touched: () => void): Tool[] {
       if (Array.isArray(i.topics)) x.topics = i.topics.map(String).slice(0, 40);
       put(id, { ...getS().items[id], ...x }); ready();
     }),
-    t('set_routine', 'Change wake or sleep time (HH:MM), best_time (morning, afternoon, evening, night), session_minutes, max_minutes_per_day, or day_off (0 Sunday to 6, -1 none).', o({ wake: str, sleep: str, best_time: str, session_minutes: n, max_minutes_per_day: n, day_off: n }, []), (i) => {
+    t('set_routine', 'Change wake or sleep time (HH:MM), best_time (early morning, morning, afternoon, evening, night), session_minutes, max_minutes_per_day, or day_off (0 Sunday to 6, -1 none).', o({ wake: str, sleep: str, best_time: str, session_minutes: n, max_minutes_per_day: n, day_off: n }, []), (i) => {
       const x: any = {};
       if (i.wake) x.wake = tm(i.wake); if (i.sleep) x.sleep = tm(i.sleep); if ((PEAK as any)[i.best_time]) x.best = i.best_time;
       if (+i.session_minutes) x.len = Math.min(120, Math.max(20, +i.session_minutes)); if (+i.max_minutes_per_day) x.max = Math.min(600, Math.max(20, +i.max_minutes_per_day));

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import { ArrowLeft, Check, Download, Plus, Trash2, Upload, WandSparkles } from 'lucide-react-native';
+import { ArrowLeft, Check, Download, Plus, Sunrise, Trash2, Upload, WandSparkles } from 'lucide-react-native';
 import { exportBackup, importBackup } from '@/core/backup';
 import { hasKey, model, MODELS, setKey, setModel, why, type ModelKey } from '@/core/claude';
 import { change, commit, hm, level, pday, replan, setLife, setProfile, toast, useKamo } from '@/core/data';
@@ -22,6 +22,11 @@ export function WeekRows() {
 const PARTS: Record<string, () => React.JSX.Element> = { day: Day, week: Week, subjects: Subjects, reminders: Reminders, claude: Claude, look: Look, backup: Backup };
 export default function Part() { const { part } = useLocalSearchParams<{ part: string }>(), C = PARTS[part] || Day; return <C />; }
 
+/** Early study only fits if the alarm does too. Offered, never changed quietly. */
+export function Dawn({ L, set }: { L: Life; set: (x: Partial<Life>) => void }) {
+  if (L.best !== 'early morning' || L.wake <= 330 || L.wake > 900) return null;
+  return <View style={{ marginTop: 6 }}><Row left={<Sunrise size={22} color="#b97a08" />} title="Wake at 05:00" note={`You wake at ${hm(L.wake)} now. Tap if you rise earlier to read.`} onPress={() => set({ wake: 300 })} last /></View>;
+}
 function Day() {
   const { P } = useKamo(), [L, set] = useState<Life>(P.life), up = (x: Partial<Life>) => set((o) => ({ ...o, ...x }));
   const save = () => { router.back(); change('Your week was planned again', () => { const { ready: _, light: __, ...x } = L; setLife(x); replan(); }); };
@@ -30,7 +35,7 @@ function Day() {
       <T k="hero">My day</T>
       <View style={{ gap: 24, marginTop: 22 }}>
         <View style={{ flexDirection: 'row', gap: 12 }}><TimeField label="I wake at" value={L.wake} onChange={(wake) => up({ wake })} /><TimeField label="Asleep by" value={L.sleep} onChange={(sleep) => up({ sleep })} /></View>
-        <Choice label="I think best in the" options={[['morning', 'Morning'], ['afternoon', 'Afternoon'], ['evening', 'Evening'], ['night', 'Night']]} value={L.best} onChange={(best) => up({ best })} />
+        <View><Choice label="I think best in the" options={[['early morning', 'Early morning'], ['morning', 'Morning'], ['afternoon', 'Afternoon'], ['evening', 'Evening'], ['night', 'Night']]} value={L.best} onChange={(best) => up({ best })} /><Dawn L={L} set={up} /></View>
         <Choice label="One session" options={[[25, '25 min'], [45, '45 min'], [60, '1 hour'], [90, '90 min']]} value={L.len} onChange={(len) => up({ len })} />
         <Choice label="Most in a day" options={[[60, '1 h'], [120, '2 h'], [180, '3 h'], [240, '4 h'], [360, '6 h']]} value={L.max} onChange={(max) => up({ max })} />
         <Choice label="Day off" options={[[-1, 'None'], [6, 'Saturday'], [0, 'Sunday'], [5, 'Friday']]} value={L.off} onChange={(off) => up({ off })} />

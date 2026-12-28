@@ -21,7 +21,7 @@ const mins = (t) => {
 const hm = (m) => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(Math.round(m) % 60).padStart(2, '0')}`;
 const dur = (m) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}`);
 const SC = ['#2148c7', '#c23c1c', '#b97a08', '#a32658', '#14748a', '#6446c4', '#85502b', '#55606e'];
-const PEAK = { morning: [360, 720], afternoon: [720, 1020], evening: [1020, 1260], night: [1200, 1440] };
+const PEAK = { 'early morning': [240, 450], morning: [360, 720], afternoon: [720, 1020], evening: [1020, 1260], night: [1200, 1440] };
 const HOR = 14;
 /* everything that is not study on one date, as [start, end, item] */
 function busy(P, date, wd) {
@@ -42,7 +42,7 @@ function awake(L) {
 function gaps(P, date, wd, from = 0) {
   const L = P.life,
     [w, z] = awake(L);
-  let at = Math.max(w + 30, from);
+  let at = Math.max(w + (L.best === 'early morning' ? 15 : 30), from);
   const end = z - 45,
     o = [];
   for (const [a, b] of busy(P, date, wd)) {
