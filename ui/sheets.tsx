@@ -1,9 +1,9 @@
 import { useRef, useState } from 'react';
-import { View } from 'react-native';
+import { Share, View } from 'react-native';
 import { router } from 'expo-router';
 import * as Clipboard from 'expo-clipboard';
-import { BookOpen, CalendarPlus, Camera, Check, ClipboardPaste, FileText, Frown, GraduationCap, Image as Img, Meh, Moon, Play, SkipForward, Smile, Timer, Trash2, X, type LucideIcon } from 'lucide-react-native';
-import { addSub, change, commit, dstr, finish, getS, hm, light, put, remove, replan, saveDay, saveExam, spare, sub, toast, uid, useKamo, what, when } from '@/core/data';
+import { BookOpen, CalendarPlus, Camera, Check, ClipboardPaste, FileText, Frown, GraduationCap, Image as Img, Meh, Moon, Play, Share2, SkipForward, Smile, Timer, Trash2, X, type LucideIcon } from 'lucide-react-native';
+import { addSub, change, commit, dstr, finish, getS, hm, level, light, put, remove, replan, saveDay, saveExam, spare, sub, toast, uid, useKamo, what, when } from '@/core/data';
 import { hasKey, model, MODELS, setKey, setModel, tryKey, why, type ModelKey } from '@/core/claude';
 import { beginSession } from '@/core/focus';
 import { readPaper, type Read } from '@/core/teach';
@@ -199,7 +199,10 @@ function FeelSheet({ open, a }: P) {
   return <Sheet open={open} onClose={closeSheet} title="How did it go?" note="Hard subjects get more of your time."><Feel onPick={(n) => { closeSheet(); finish(a.d, a.id, n); }} /></Sheet>;
 }
 
-function KeySheet({ open }: P) {
+/** No key: hand the question to the Claude app, on the account they already have. */
+const handOver = async (q: string) => { try { await Share.share({ message: `${q}\n\nI’m a ${({ primary: 'primary school', high: 'high school', diploma: 'diploma', uni: 'university' } as any)[level()] || ''} student. Please explain it simply, one step at a time.` }); closeSheet(); } catch { toast('That didn’t open. Please try again.'); } };
+function KeySheet({ open, a }: P) {
+  const c = useTheme();
   const [k, setK] = useState(''), [m, setM] = useState<ModelKey>(model()), [busy, setBusy] = useState(false), [err, setErr] = useState('');
   const save = async () => {
     const key = k.trim();
@@ -212,6 +215,7 @@ function KeySheet({ open }: P) {
   };
   return (
     <Sheet open={open} onClose={closeSheet} onSave={busy ? undefined : save} saveLabel="Connect" title="Connect Claude" note="For lessons, answers and reading papers. Your timetable works without it.">
+      {a?.q ? <Row left={<Share2 size={22} color={c.ink} />} title="Ask in the Claude app instead" note="No key needed. Pick Claude from the list; the answer appears there." onPress={() => handOver(a.q)} last /> : null}
       <View style={{ gap: 6 }}>
         <T>1. Open platform.claude.com in your browser and sign up.</T>
         <T>2. Add a little credit. It is paid for as you use it, separate from a Claude subscription.</T>

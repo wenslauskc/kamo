@@ -9,7 +9,7 @@ import { allow, setRemind } from '@/core/remind';
 import { Kamo } from '@/ui/Kamo';
 import { Bar, Btn, Choice, Field, Icon, Page, Row, Swatch, T, TimeField, buzz, useEnter } from '@/ui/kit';
 import { openSheet } from '@/ui/nav';
-import { Dawn, LEVELS, WeekRows } from './life/[part]';
+import { Dawn, LEVELS, NameField, WeekRows } from './life/[part]';
 
 /** Three short steps, then a real timetable. */
 export default function Welcome() {
@@ -31,9 +31,9 @@ export default function Welcome() {
       <Animated.View key={n} entering={slide}>
         {n === 0 ? (
           <View>
-            <View style={{ alignItems: 'center' }}><Kamo width={310} /></View>
+            <View style={{ alignItems: 'center' }}><Kamo width={270} /></View>
             <T k="hero" style={{ marginTop: 10 }}>I’m Kamo. I plan your study around your life.</T>
-            <View style={{ marginTop: 26 }}><Choice label="Where are you studying?" options={LEVELS} value={level()} onChange={(v) => { setProfile({ level: v }); commit(); }} /></View>
+            <View style={{ marginTop: 24, gap: 20 }}><NameField /><Choice label="Where are you studying?" options={LEVELS} value={level()} onChange={(v) => { setProfile({ level: v }); commit(); }} /></View>
           </View>
         ) : n === 1 ? (
           <View>

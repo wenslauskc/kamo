@@ -4,7 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { ArrowLeft, Check, Download, Plus, Sunrise, Trash2, Upload, WandSparkles } from 'lucide-react-native';
 import { exportBackup, importBackup } from '@/core/backup';
 import { hasKey, model, MODELS, setKey, setModel, why, type ModelKey } from '@/core/claude';
-import { change, commit, hm, level, pday, replan, setLife, setProfile, toast, useKamo } from '@/core/data';
+import { change, commit, hm, level, myName, pday, replan, setLife, setProfile, toast, useKamo } from '@/core/data';
 import { remindMin, setRemind } from '@/core/remind';
 import { readWeek } from '@/core/teach';
 import type { Life, Wall } from '@/core/types';
@@ -83,8 +83,9 @@ function Look() {
   const { S } = useKamo(), c = useTheme(), [b, setB] = useState(S.profile.board || '');
   return (
     <Page head={<Head t="l" />}>
-      <T k="hero">Me and the look</T>
+      <T k="hero">My name and look</T>
       <View style={{ gap: 26, marginTop: 22 }}>
+        <NameField />
         <Choice label="I’m in" options={LEVELS} value={level()} onChange={(v) => { setProfile({ level: v }); commit(); }} />
         <Field label="School or exam body, if you like" value={b} onChangeText={setB} onEndEditing={() => { setProfile({ board: b.trim() }); commit(); }} onBlur={() => { setProfile({ board: b.trim() }); commit(); }} maxLength={60} placeholder="IAC" />
         <View style={{ gap: 10 }}><T k="small">Background</T>
@@ -93,6 +94,10 @@ function Look() {
       </View>
     </Page>
   );
+}
+export function NameField() {
+  const [n, set] = useState(myName());
+  return <Field label="What should Kamo call you?" value={n} onChangeText={(v) => { set(v); setProfile({ name: v.trim() }); commit(); }} placeholder="Your name" maxLength={24} autoCapitalize="words" autoComplete="given-name" returnKeyType="done" />;
 }
 export const LEVELS: [string, string][] = [['primary', 'Primary'], ['high', 'High school'], ['diploma', 'Diploma'], ['uni', 'University']];
 function Backup() {

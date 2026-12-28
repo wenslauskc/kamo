@@ -1,7 +1,7 @@
 import { View } from 'react-native';
 import { router } from 'expo-router';
 import { Pause, Play, RotateCcw, Settings2 } from 'lucide-react-native';
-import { blocks, daysTo, dstr, dur, hm, left, missed, now, refit, sub, useKamo, what, when } from '@/core/data';
+import { blocks, daysTo, dstr, dur, greeting, hm, left, missed, now, refit, sub, useKamo, what, when } from '@/core/data';
 import { beginSession, useLeft } from '@/core/focus';
 import { DayList } from '@/ui/DayList';
 import { useClock } from '@/ui/hooks';
@@ -16,7 +16,7 @@ export default function Today() {
   const next = Object.keys(P.days).filter((d) => d >= T0).sort().flatMap((d) => P.days[d].map((x) => ({ d, x }))).find(({ d, x }) => !x.done && !x.gone && (d > T0 || x.end > m));
   const live = next && next.d === T0 && next.x.start <= m, miss = missed().filter(({ x }) => x.id !== next?.x.id), ex = P.exams.find((e) => e.date >= T0), any = blocks(T0).length;
   return (
-    <Page dock head={<Bar left={<View style={{ paddingLeft: 6 }}><T k="row" mute>{new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}</T></View>} right={<Icon icon={Settings2} label="My life" tone="plain" onPress={() => router.push('/life')} />} />}>
+    <Page dock head={<Bar left={<View style={{ paddingLeft: 6 }}><T k="row" numberOfLines={1}>{greeting()}</T><T k="small" mute>{new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}</T></View>} right={<Icon icon={Settings2} label="My life" tone="plain" onPress={() => router.push('/life')} />} />}>
       <Compass day={next?.d || T0} />
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, marginTop: 6 }}>
         <View style={{ flex: 1 }}>

@@ -25,7 +25,7 @@ export default function Ask() {
   const send = async (q = t) => {
     const text = q.trim() || (pic ? 'Help me with this.' : '');
     if (!text || live != null) return;
-    if (!hasKey()) return openSheet('key');
+    if (!hasKey()) return openSheet('key', { q: text });
     const p = pic, hist: Msg[] = [...useChat.getState().list, { role: 'user', content: text, pic: p?.uri }];
     setChat(hist); setT(''); setPic(null); setLive(''); stick.current = true;
     const before = snap(); let changed = false, seen = '';

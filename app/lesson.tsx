@@ -22,7 +22,7 @@ export default function Lesson() {
   const [md, setMd] = useState(() => { const l = findLesson(t) || readyLesson(t); return l ? page(l) : ''; }), [busy, setBusy] = useState(false), [err, setErr] = useState(''), [talk, setTalk] = useState(false), [quiz, setQuiz] = useState<Question[] | null>(null), [making, setMaking] = useState(false);
   const own = P.subs.find((x) => x.id === s) || P.subs.find((x) => x.topics.includes(t)), waiting = useRef(false);
   const run = async () => {
-    if (!hasKey()) { waiting.current = true; openSheet('key'); return; }
+    if (!hasKey()) { waiting.current = true; openSheet('key', { q: `Teach me ${t}${own && own.name !== t ? `, for ${own.name}` : ''}.` }); return; }
     Speech.stop(); setTalk(false); setBusy(true); setErr(''); setMd(''); setQuiz(null);
     try {
       const r = await teach(own && own.name !== t ? `${t} (in ${own.name})` : t, setMd, quit.start());

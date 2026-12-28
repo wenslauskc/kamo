@@ -101,3 +101,8 @@ describe('early mornings and what Kamo says', () => {
     for (const h of [5, 12, 22]) { at(h); for (let i = 0; i < 60; i++) { const l = line(i); expect(l).not.toBe(last); expect(l).not.toMatch(/undefined|NaN/); last = l; } }
   });
 });
+test('greets by name, and without one', () => {
+  at(8); K.setProfile({ name: '  ' }); expect(K.greeting()).toBe('Good morning');
+  K.setProfile({ name: 'Tariro' }); expect(K.greeting()).toBe('Good morning, Tariro');
+  at(19); expect(K.greeting()).toBe('Good evening, Tariro');
+});

@@ -44,6 +44,9 @@ export function put(id: string, v: any) {
   S.items[id] = { ...x, u: Date.now() };
 }
 export const remove = (id: string) => put(id, { ...S.items[id], del: true });
+export const myName = () => String(S.profile.name || '').trim();
+/** Good morning, with their name when Kamo knows it. */
+export const greeting = (m = now()) => `${m < 240 ? 'Still up' : m < 720 ? 'Good morning' : m < 1080 ? 'Good afternoon' : 'Good evening'}${myName() ? `, ${myName()}` : ''}`;
 export const setProfile = (x: any) => { S.profile = { ...S.profile, ...x, u: Date.now() }; };
 export const level = () => S.profile.level as Level;
 export const wall = () => (S.profile.wall || 'mist') as Wall;

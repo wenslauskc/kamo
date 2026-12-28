@@ -1,4 +1,4 @@
-import { dstr, daysTo, getP, getS, now, sub } from './data';
+import { dstr, daysTo, getP, getS, myName, now, sub } from './data';
 
 /** What Kamo says from the perch: his own words, never a made-up quote from somebody famous. */
 export const LINES = [
@@ -35,6 +35,8 @@ const pick = (l: string[]) => { const o = l.filter((x) => x !== last); return (l
 /** Fits the moment first (an exam close by, dawn, a good day so far), then anything from the list. */
 export function line(n = 0) {
   const P = getP(), T = dstr(), m = now(), fit: string[] = [], e = P.exams.find((x) => x.date >= T), d = e ? daysTo(T, e.date) : 99;
+  const who = myName();
+  if (who) fit.push(`${who}, one page. Then see how you feel.`, `I kept your place, ${who}. Shall we?`, `You’ve got this, ${who}. Ten minutes, starting now.`);
   if (e && d > 0 && d <= 21) fit.push(`${d} ${d === 1 ? 'day' : 'days'} to ${sub(e.sub).name}. Every page now is worth two later.`);
   if (e && d === 0) fit.push('You did the work. Read slowly, breathe, begin.');
   if ((getS().days[T]?.m || 0) >= 20) fit.push('You already showed up today. That’s who you are now.');
