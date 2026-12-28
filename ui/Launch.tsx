@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { StyleSheet } from 'react-native';
 import * as SplashScreen from 'expo-splash-screen';
 import Svg, { G, Path } from 'react-native-svg';
-import Animated, { Easing, runOnJS, useAnimatedProps, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
+import Animated, { runOnJS, useAnimatedProps, useAnimatedStyle, useFrameCallback, useReducedMotion, useSharedValue } from 'react-native-reanimated';
 
 const Moving = Animated.createAnimatedComponent(Path);
 const CX = 492, CY = 560, N = 84;
@@ -34,16 +34,22 @@ const open = (x: number) => { 'worklet'; return 1 - 0.94 * (step(0.3, 0.34, x) -
 /** Starts as the phone's own opening screen, comes alive, then opens into the app. */
 export function Launch({ onDone }: { onDone: () => void }) {
   const calm = useReducedMotion(), t = useSharedValue(0), out = useSharedValue(0);
-  useEffect(() => {
-    const live = calm ? 250 : 1550;
-    if (!calm) t.value = withTiming(1, { duration: live, easing: Easing.linear });
-    out.value = withDelay(live, withTiming(1, { duration: 360, easing: Easing.in(Easing.cubic) }, (ok) => { if (ok) runOnJS(onDone)(); }));
-  }, [calm, onDone, out, t]);
+  const seen = useSharedValue(false), still = useSharedValue(0);
+  // The clock starts once the phone's own picture has gone, and a slow frame never skips part of the show.
+  const clock = useFrameCallback(({ timeSincePreviousFrame: d }) => {
+    if (!seen.value || d == null) return;
+    if (still.value < 4) { still.value = d < 120 ? still.value + 1 : 0; return; }
+    if (t.value < 1 && !calm) t.value = Math.min(1, t.value + Math.min(d, 60) / 1550);
+    else if (out.value < 1) { out.value = Math.min(1, out.value + Math.min(d, 60) / 360); if (out.value === 1) runOnJS(onDone)(); }
+  });
+  const show = () => requestAnimationFrame(() => requestAnimationFrame(() => { SplashScreen.hide(); setTimeout(() => { seen.value = true; }, 140); }));
+  // Whatever happens, the app opens.
+  useEffect(() => { const x = setTimeout(onDone, 20000); return () => { clearTimeout(x); clock.setActive(false); }; }, [clock, onDone]);
   const tail = useAnimatedProps(() => ({ d: body(0.66 * (step(0.03, 0.42, t.value) - step(0.46, 0.88, t.value))) }));
   const ring = useAnimatedProps(() => ({ d: oval(40, -30, 62, 62 * open(t.value)) })), eye = useAnimatedProps(() => ({ d: oval(40 + look(t.value), -30, 42, 42 * open(t.value)) })), glint = useAnimatedProps(() => ({ d: oval(50 + look(t.value) * 1.15, -30 - 8 * open(t.value), 13, 13 * open(t.value)) }));
-  const back = useAnimatedStyle(() => ({ opacity: 1 - out.value })), grow = useAnimatedStyle(() => ({ transform: [{ scale: 1 + out.value * 0.35 }] }));
+  const back = useAnimatedStyle(() => ({ opacity: 1 - out.value * out.value })), grow = useAnimatedStyle(() => ({ transform: [{ scale: 1 + out.value * out.value * 0.35 }] }));
   return (
-    <Animated.View pointerEvents="none" onLayout={() => requestAnimationFrame(() => requestAnimationFrame(() => SplashScreen.hide()))} style={[StyleSheet.absoluteFill, { backgroundColor: '#0b0b0d', alignItems: 'center', justifyContent: 'center' }, back]}>
+    <Animated.View pointerEvents="none" onLayout={show} style={[StyleSheet.absoluteFill, { backgroundColor: '#0b0b0d', alignItems: 'center', justifyContent: 'center' }, back]}>
       <Animated.View accessibilityLabel="Kamo" style={grow}>
         <Svg width={172} height={172} viewBox="0 0 1024 1024">
           <G transform="translate(-51.9 5.3) scale(1.06)"><G transform="translate(-12 -34) scale(1.12)">

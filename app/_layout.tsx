@@ -14,6 +14,7 @@ import { Toasts } from '@/ui/kit';
 import { Sheets } from '@/ui/sheets';
 import { FONTS, useTheme } from '@/ui/theme';
 
+SplashScreen.setOptions({ duration: 80 }); // Kamo's own opening takes over at once
 SplashScreen.preventAutoHideAsync().catch(() => {});
 hydrate();
 extend();
