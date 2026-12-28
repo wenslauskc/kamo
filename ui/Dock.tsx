@@ -13,14 +13,14 @@ const SPRING = LinearTransition.springify().damping(20).stiffness(240).mass(0.8)
 
 /** Four places and one plus. The place you are in shows its name. */
 export function Dock({ state, navigateToTab, insets }: BottomTabBarProps) {
-  const c = useTheme(), up = useKeyboard(), here = state.routes[state.index]?.key, glass = c.dark ? '#262e44' : '#f7f9fd', spring = useEnter(SPRING), fade = useEnter(FadeIn.duration(200).delay(60));
+  const c = useTheme(), up = useKeyboard(), here = state.routes[state.index]?.key, spring = useEnter(SPRING), fade = useEnter(FadeIn.duration(200).delay(60));
   if (up) return null;
   const lift = { shadowColor: '#0c1430', shadowOpacity: 0.18, shadowRadius: 18, shadowOffset: { width: 0, height: 8 }, elevation: 8 };
   return (
     <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}>
       <LinearGradient pointerEvents="none" colors={[c.bg + '00', c.bg, c.bg]} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: Math.max(insets.bottom + 8, 14) + 92 }} />
       <View pointerEvents="box-none" style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 10, paddingBottom: Math.max(insets.bottom + 8, 14) }}>
-        <Animated.View layout={spring} style={[{ flexDirection: 'row', padding: 6, gap: 2, borderRadius: 40, backgroundColor: glass }, lift]}>
+        <Animated.View layout={spring} style={[{ flexDirection: 'row', padding: 6, gap: 2, borderRadius: 40, backgroundColor: c.card }, lift]}>
           {state.routes.filter((r) => TABS[r.name]).map((r) => {
             const [label, I] = TABS[r.name], on = r.key === here;
             return (

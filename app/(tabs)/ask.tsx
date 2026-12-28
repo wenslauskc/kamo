@@ -70,7 +70,7 @@ export default function Ask() {
       </ScrollView>
       <View style={{ paddingHorizontal: 14, paddingTop: 6, paddingBottom: up ? 10 : Math.max(i.bottom + 8, 14) + 74, maxWidth: 640, width: '100%', alignSelf: 'center', gap: 8 }}>
         {pic ? <View style={{ width: 82 }}><Image source={{ uri: pic.uri }} style={{ width: 76, height: 76, borderRadius: 16 }} contentFit="cover" /><View style={{ position: 'absolute', right: -8, top: -10 }}><Icon icon={X} label="Remove photo" tone="solid" size={34} onPress={() => setPic(null)} /></View></View> : null}
-        <View style={{ flexDirection: 'row', alignItems: 'flex-end', backgroundColor: c.dark ? c.sheet : '#f7f9fd', borderRadius: 28, padding: 5 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'flex-end', backgroundColor: c.card, borderRadius: 28, padding: 5 }}>
           <Icon icon={Camera} label="Take a photo" tone="plain" size={46} onPress={photo(takePhoto)} />
           {t ? null : <Icon icon={Img} label="Choose a photo" tone="plain" size={46} onPress={photo(() => pickPhotos())} />}
           <TextInput accessibilityLabel="Message" value={t} onChangeText={setT} placeholder="Message" placeholderTextColor={c.mute} multiline maxFontSizeMultiplier={1.35} onContentSizeChange={() => h((n) => n + 1)}

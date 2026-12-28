@@ -26,7 +26,7 @@ export function Compass({ day }: { day: string }) {
   const wait = state === 'wait';
   useEffect(() => { if (wait) disk.set(MARK, `${VER}|${Date.now()}`); return () => { if (wait) disk.set(MARK, ''); }; }, [wait]);
   useEffect(() => { const s = AppState.addEventListener('change', (a) => { setApp(a === 'active'); if (a !== 'active') disk.set(MARK, ''); if (a === 'active') next(); }); return () => s.remove(); }, [next]);
-  const L = getP().life, today = day === dstr(), m = now(), [w, z] = awake(L) as [number, number], night = c.dark ? '#3a4260' : '#8b94ad', free = c.dark ? '#8a93ac' : '#c3c9d8';
+  const L = getP().life, today = day === dstr(), m = now(), [w, z] = awake(L) as [number, number], night = c.night, free = c.open;
   const list = blocks(day), first = list.find((b) => b.x && !b.x.done && (!today || b.end > m));
   const ring = [
     ...(L.sleep <= L.wake ? [[L.sleep, w]] : [[0, w], [z, 1440]]).map(([start, end], i) => ({ id: 'z' + i, start, end, color: night, h: 0.05 })),

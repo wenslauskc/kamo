@@ -9,11 +9,12 @@ import { allow, setRemind } from '@/core/remind';
 import { Kamo } from '@/ui/Kamo';
 import { Bar, Btn, Choice, Field, Icon, Page, Row, Swatch, T, TimeField, buzz, useEnter } from '@/ui/kit';
 import { openSheet } from '@/ui/nav';
+import { useTheme } from '@/ui/theme';
 import { Dawn, LEVELS, NameField, WeekRows } from './life/[part]';
 
 /** Three short steps, then a real timetable. */
 export default function Welcome() {
-  const slide = useEnter(FadeInRight.duration(260));
+  const c = useTheme(), slide = useEnter(FadeInRight.duration(260));
   const { P } = useKamo(), [n, setN] = useState(0), [t, setT] = useState(''), L = P.life, life = (x: any) => { setLife(x); commit(); };
   useEffect(() => { const h = BackHandler.addEventListener('hardwareBackPress', () => { if (!n) return false; setN(n - 1); return true; }); return () => h.remove(); }, [n]);
   const add = () => { if (t.trim()) { addSub(t); commit(); setT(''); buzz.tap(); } };
@@ -46,7 +47,7 @@ export default function Welcome() {
             <T k="hero">When are you busy?</T>
             <View style={{ flexDirection: 'row', gap: 12, marginTop: 22 }}><TimeField label="I wake at" value={L.wake} onChange={(wake) => life({ wake })} /><TimeField label="Asleep by" value={L.sleep} onChange={(sleep) => life({ sleep })} /></View>
             <View style={{ marginTop: 22 }}><Choice label="I think best in the" options={[['early morning', 'Early morning'], ['morning', 'Morning'], ['afternoon', 'Afternoon'], ['evening', 'Evening'], ['night', 'Night']]} value={L.best} onChange={(best) => life({ best })} /><Dawn L={L} set={life} /></View>
-            <View style={{ marginTop: 18 }}><WeekRows /><Row left={<Plus size={22} color="#6b7183" />} title="Add lectures, work, anything fixed" onPress={() => openSheet('event')} last /></View>
+            <View style={{ marginTop: 18 }}><WeekRows /><Row left={<Plus size={22} color={c.mute} />} title="Add lectures, work, anything fixed" onPress={() => openSheet('event')} last /></View>
           </View>
         )}
         <View style={{ marginTop: 30, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -58,4 +59,4 @@ export default function Welcome() {
     </Page>
   );
 }
-function Dash({ on }: { on: boolean }) { return <View style={{ width: 24, height: 5, borderRadius: 5, backgroundColor: on ? '#2148c7' : '#8d97ad66' }} />; }
+function Dash({ on }: { on: boolean }) { const c = useTheme(); return <View style={{ width: 24, height: 5, borderRadius: 5, backgroundColor: on ? c.blue : c.free + '66' }} />; }

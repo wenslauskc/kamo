@@ -117,6 +117,7 @@ function Backup() {
   );
 }
 function Privacy() {
+  const c = useTheme();
   const gone = () => { stop(); setKey(''); setChat([]); for (const k of ['kamo-agreed', 'kamo-id', 'kamo-model', 'kamo-focus']) disk.set(k, ''); router.dismissAll(); wipe(); router.replace('/welcome'); };
   const sure = () => Alert.alert('Delete everything?', 'Your timetable, exams, lessons and conversations will be removed from this phone. This cannot be undone.', [{ text: 'Keep it', style: 'cancel' }, { text: 'Delete everything', style: 'destructive', onPress: gone }]);
   return (
@@ -128,8 +129,8 @@ function Privacy() {
         {SERVER ? <T>Reporting an answer sends that answer to the people who run Kamo.</T> : null}
       </View>
       <View style={{ marginTop: 22 }}>
-        {SERVER ? <Row title="Read the full policy" onPress={() => { WebBrowser.openBrowserAsync(SERVER + '/privacy').catch(() => toast('That didn’t open. Check your internet.')); }} right={<ExternalLink size={20} color="#6b7183" />} /> : null}
-        <Row title="Delete everything" note="Removes all of it from this phone" onPress={sure} right={<Trash2 size={20} color="#6b7183" />} last />
+        {SERVER ? <Row title="Read the full policy" onPress={() => { WebBrowser.openBrowserAsync(SERVER + '/privacy').catch(() => toast('That didn’t open. Check your internet.')); }} right={<ExternalLink size={20} color={c.mute} />} /> : null}
+        <Row title="Delete everything" note="Removes all of it from this phone" onPress={sure} right={<Trash2 size={20} color={c.mute} />} last />
       </View>
     </Page>
   );

@@ -87,9 +87,9 @@ async function report(req, env) {
   return (await meter(env).report(await hash(id), s(b.why, 60), s(b.note, 1000), s(b.text, 12000))) ? json({ ok: true }) : no(429, 'kamo_limit', 'Thank you. That’s enough reports for today.');
 }
 function privacy(env) {
-  const who = esc(env.PUBLISHER || 'the publisher of Kamo'), mail = esc(env.CONTACT || '');
+  const who = esc(env.PUBLISHER || ''), mail = esc(env.CONTACT || '');
   return new Response(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Kamo privacy policy</title><style>body{font:17px/1.6 system-ui;max-width:680px;margin:32px auto;padding:0 20px;color:#10131c}h2{margin-top:1.8em;font-size:20px}</style>
-<h1>Kamo privacy policy</h1><p>Last changed 28 December 2026. Kamo is a study app for students aged 18 and over, published by ${who}. It has no accounts, no adverts and no tracking, and your information is never sold.</p>
+<h1>Kamo privacy policy</h1><p>Last changed 28 December 2026. Kamo is a study app for students aged 18 and over${who ? `, published by ${who}` : ''}. It has no accounts, no adverts and no tracking, and your information is never sold.</p>
 <h2>What stays on your phone</h2><p>Your name, school, timetable, subjects, exams, lessons and conversations are kept on your phone. A copy leaves only if you save a backup yourself.</p>
 <h2>What is sent when you ask</h2><p>When you ask Kamo something, ask for a lesson or questions, or add a paper to be read, the app sends what is needed to answer: your words, recent messages in that conversation, any photo or file you add, your level and school if you gave one, and, in Ask, your timetable and subjects. It travels encrypted to our server, run on Cloudflare, which passes it to Claude, an AI made by Anthropic. Our server does not keep it. Anthropic handles it for us under its commercial terms and may keep it for a limited time for safety and legal reasons. See <a href="https://www.anthropic.com/legal/privacy">Anthropic’s privacy policy</a> and <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare’s</a>.</p>
 <h2>Counting questions</h2><p>To keep Kamo fair and free from abuse, the app makes up a random code for itself, and the server counts requests against a scrambled form of that code and of your internet address. These counts are deleted within three days.</p>
