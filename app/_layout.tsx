@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { Appearance, Platform, View } from 'react-native';
 import { Stack } from 'expo-router';
+import { NavigationBar } from 'expo-navigation-bar';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
 import { useFonts } from 'expo-font';
@@ -24,10 +25,13 @@ startReminders();
 export default function Root() {
   const [fonts, bad] = useFonts(FONTS), [up, setUp] = useState(false), c = useTheme(), opened = useCallback(() => setUp(true), []);
   useEffect(() => { syncReminders(); }, []);
+  // The keyboard, the clock and other phone windows match Kamo's colour, not the phone's own setting.
+  useEffect(() => { if (Platform.OS !== 'web') Appearance.setColorScheme(c.dark ? 'dark' : 'light'); }, [c.dark]);
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: c.bg }}>
       <SafeAreaProvider>
         <StatusBar style={c.dark || !up ? 'light' : 'dark'} />
+        <NavigationBar style={c.dark || !up ? 'light' : 'dark'} />
         {fonts || bad ? (
           <View style={{ flex: 1 }}>
             <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg }, animation: 'slide_from_right' }}>

@@ -124,8 +124,8 @@ function Look() {
       <View style={{ gap: 26, marginTop: 22 }}>
         <Choice label="I’m in" options={LEVELS} value={level()} onChange={(v) => { setProfile({ level: v }); commit(); }} />
         <Field label="School or exam body, if you like" value={b} onChangeText={setB} onEndEditing={() => { setProfile({ board: b.trim() }); commit(); }} onBlur={() => { setProfile({ board: b.trim() }); commit(); }} maxLength={60} placeholder="IAC" />
-        <Walls title="Background" list={(Object.keys(WALLS) as Wall[]).filter((w) => !WALLS[w][3])} />
-        <Walls title="Always dark" list={(Object.keys(WALLS) as Wall[]).filter((w) => WALLS[w][3])} />
+        <Walls title="Light backgrounds" list={(Object.keys(WALLS) as Wall[]).filter((w) => !WALLS[w].dark)} />
+        <Walls title="Dark backgrounds" list={(Object.keys(WALLS) as Wall[]).filter((w) => WALLS[w].dark)} />
       </View>
     </Page>
   );
@@ -136,10 +136,10 @@ function Walls({ title, list }: { title: string; list: Wall[] }) {
     <View style={{ gap: 12 }}>
       <T k="small">{title}</T>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 16 }}>
-        {list.map((w) => { const on = now === w, bg = WALLS[w][c.phone ? 2 : 1]; return (
-          <View key={w} style={{ width: '25%', alignItems: 'center' }}><Press label={WALLS[w][0]} selected={on} onPress={() => { setProfile({ wall: w }); commit(); }} style={{ alignItems: 'center', gap: 6 }}>
+        {list.map((w) => { const on = now === w, bg = WALLS[w].bg; return (
+          <View key={w} style={{ width: '25%', alignItems: 'center' }}><Press label={WALLS[w].name} selected={on} onPress={() => { setProfile({ wall: w }); commit(); }} style={{ alignItems: 'center', gap: 6 }}>
             <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: bg, borderWidth: on ? 2.5 : 1, borderColor: on ? c.ink : c.free, alignItems: 'center', justifyContent: 'center' }}>{on ? <Check size={18} color={c.ink} strokeWidth={2.6} /> : null}</View>
-            <T k="small">{WALLS[w][0]}</T>
+            <T k="small">{WALLS[w].name}</T>
           </Press></View>
         ); })}
       </View>

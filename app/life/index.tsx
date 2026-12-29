@@ -24,7 +24,7 @@ export default function Life() {
         <Row left={<Lead icon={BookOpen} />} title="Subjects" note={P.subs.map((s) => s.name).join(', ') || 'None yet'} onPress={() => router.push('/life/subjects')} />
         <Row left={<Lead icon={Bell} />} title="Reminders" note={remindOn() ? (remindMin() ? `${remindMin()} min before` : 'When it starts') : 'Off'} onPress={() => router.push('/life/reminders')} right={<Switch accessibilityLabel="Reminders" value={remindOn()} onValueChange={flip} trackColor={{ true: c.blue, false: c.line }} thumbColor="#fff" />} />
         {SERVER ? null : <Row left={<Lead icon={Sparkles} />} title="Claude" note={hasKey() ? `Connected, ${MODELS[model()].label.toLowerCase()}` : 'Not connected yet'} onPress={() => (hasKey() ? router.push('/life/claude') : openSheet('key'))} />}
-        <Row left={<Lead icon={Palette} />} title="School and background" note={(WALLS as any)[S.profile.wall]?.[0] || 'Mist'} onPress={() => router.push('/life/look')} />
+        <Row left={<Lead icon={Palette} />} title="School and background" note={(WALLS as any)[S.profile.wall]?.name || 'Mist'} onPress={() => router.push('/life/look')} />
         <Row left={<Lead icon={HardDriveDownload} />} title="Backup" note="Save a copy, or bring one in" onPress={() => router.push('/life/backup')} />
         <Row left={<Lead icon={ShieldCheck} />} title="Privacy" note="What is sent, and how to delete it" onPress={() => router.push('/life/privacy')} last />
       </View>
